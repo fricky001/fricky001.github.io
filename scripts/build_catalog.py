@@ -203,6 +203,26 @@ def _inline(text):
     return out
 
 
+def _list_items(lines, marker_re):
+    """把清單區塊拆成項目；項目換行（縮排續行）會接回同一項。
+
+    回傳 None 表示這個區塊不是清單（例如第一行是普通段落）。
+    """
+    items, current = [], None
+    for line in lines:
+        if marker_re.match(line):
+            if current is not None:
+                items.append(current)
+            current = marker_re.sub("", line).strip()
+        elif current is not None:
+            current = (current + " " + line.strip()).strip()
+        else:
+            return None
+    if current is not None:
+        items.append(current)
+    return items or None
+
+
 def md_to_html(md, min_heading=3):
     if not md:
         return ""
@@ -212,13 +232,13 @@ def md_to_html(md, min_heading=3):
         lines = [ln.rstrip() for ln in block.split("\n") if ln.strip()]
         if not lines:
             continue
-        if all(_UL_ITEM_RE.match(ln) for ln in lines):
-            items = "".join(
-                f"<li>{_inline(_UL_ITEM_RE.sub('', ln))}</li>" for ln in lines)
+        ul_items = _list_items(lines, _UL_ITEM_RE)
+        ol_items = _list_items(lines, _OL_ITEM_RE)
+        if ul_items:
+            items = "".join(f"<li>{_inline(i)}</li>" for i in ul_items)
             parts.append(f"<ul>{items}</ul>")
-        elif all(_OL_ITEM_RE.match(ln) for ln in lines):
-            items = "".join(
-                f"<li>{_inline(_OL_ITEM_RE.sub('', ln))}</li>" for ln in lines)
+        elif ol_items:
+            items = "".join(f"<li>{_inline(i)}</li>" for i in ol_items)
             parts.append(f"<ol>{items}</ol>")
         elif lines[0].startswith("#"):
             hashes = len(lines[0]) - len(lines[0].lstrip("#"))
@@ -758,7 +778,7 @@ def build_home_page(products):
         'We reply within one working day.' if email else
         'Send your specification through the contact page. We reply within one working day.')
 
-    stats = [("8", "Product lines"), ("2", "Company & factory locations"),
+    stats = [("8", "Product lines"), ("QC", "Food-contact standards"),
              ("OEM", "Custom orders welcome"), ("FOB", "Export terms")]
     stats_html = "".join(
         f'<div class="intro-stat-card"><span class="intro-stat-num">{esc(n)}</span>'
@@ -1320,7 +1340,7 @@ def build_about_page():
       <div>
         <div class="intro-stats">
           <div class="intro-stat-card"><span class="intro-stat-num">8</span><span class="intro-stat-label">Core product lines</span></div>
-          <div class="intro-stat-card"><span class="intro-stat-num">2</span><span class="intro-stat-label">Company &amp; factory locations</span></div>
+          <div class="intro-stat-card"><span class="intro-stat-num">QC</span><span class="intro-stat-label">Food-contact standards</span></div>
           <div class="intro-stat-card"><span class="intro-stat-num">OEM</span><span class="intro-stat-label">Custom orders welcome</span></div>
           <div class="intro-stat-card"><span class="intro-stat-num">FOB</span><span class="intro-stat-label">Export terms</span></div>
         </div>

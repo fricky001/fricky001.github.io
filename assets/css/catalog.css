@@ -1253,3 +1253,17 @@
   line-height: 1.8;
 }
 .whatsapp-text a { color: var(--color-primary); text-decoration: underline; }
+
+/* Article body lists (design-system resets list-style, so restore markers) */
+.art-body ul,
+.art-body ol {
+  margin: 14px 0 20px;
+  padding-left: 24px;
+}
+.art-body ul { list-style: disc; }
+.art-body ol { list-style: decimal; }
+.art-body li {
+  margin: 7px 0;
+  padding-left: 2px;
+}
+.art-body li::marker { color: var(--color-primary); }
