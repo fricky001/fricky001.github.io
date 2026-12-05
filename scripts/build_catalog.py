@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
 build_catalog.py
@@ -1034,6 +1034,74 @@ def build_category_pages(products):
 
 # ── 商品頁 ──────────────────────────────────────────────
 
+# 商品相簿：點縮圖換主圖、點主圖開大圖（燈箱），Esc 關閉、左右鍵換圖。
+GALLERY_JS = """  <script>
+    (function () {
+      var wrap = document.querySelector('.cat-gallery-main');
+      var main = wrap && wrap.querySelector('img');
+      var box = document.getElementById('cat-lightbox');
+      var boxImg = document.getElementById('cat-lightbox-img');
+      if (!wrap || !main || !box || !boxImg) return;
+
+      var thumbs = Array.prototype.slice.call(
+        document.querySelectorAll('.cat-gallery-thumbs button'));
+      var sources = thumbs.length
+        ? thumbs.map(function (b) { return b.querySelector('img').getAttribute('src'); })
+        : [main.getAttribute('src')];
+      var index = 0;
+
+      if (sources.length < 2) box.classList.add('single');
+
+      function show(i, inBox) {
+        index = (i + sources.length) % sources.length;
+        main.src = sources[index];
+        thumbs.forEach(function (b, n) { b.classList.toggle('active', n === index); });
+        if (inBox) boxImg.src = sources[index];
+      }
+
+      thumbs.forEach(function (b, i) {
+        b.addEventListener('click', function () {
+          show(i, box.classList.contains('open'));
+        });
+      });
+
+      function open() {
+        boxImg.src = sources[index];
+        boxImg.alt = main.alt;
+        box.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function close() {
+        box.classList.remove('open');
+        document.body.style.overflow = '';
+      }
+
+      wrap.addEventListener('click', open);
+      wrap.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+      });
+
+      box.addEventListener('click', function (e) { if (e.target === box) close(); });
+      box.querySelector('.cat-lightbox-close').addEventListener('click', close);
+      box.querySelector('.cat-lightbox-prev').addEventListener('click', function (e) {
+        e.stopPropagation(); show(index - 1, true);
+      });
+      box.querySelector('.cat-lightbox-next').addEventListener('click', function (e) {
+        e.stopPropagation(); show(index + 1, true);
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (!box.classList.contains('open')) return;
+        if (e.key === 'Escape') close();
+        if (e.key === 'ArrowLeft') show(index - 1, true);
+        if (e.key === 'ArrowRight') show(index + 1, true);
+      });
+    })();
+  </script>
+"""
+
+
 def build_product_pages(products):
     by_cat = {}
     for p in products:
@@ -1044,9 +1112,14 @@ def build_product_pages(products):
         cover = images[0]
         thumbs = ""
         if len(images) > 1:
-            thumbs = "".join(
-                f'<button type="button"><img src="{url_path(i)}" alt="" loading="lazy"></button>'
-                for i in images)
+            buttons = []
+            for n, img_path in enumerate(images):
+                cls = ' class="active"' if n == 0 else ""
+                buttons.append(
+                    f'<button type="button"{cls} aria-label="Photo {n + 1}">'
+                    f'<img src="{url_path(img_path)}" alt="{esc(p["name"])} photo {n + 1}" '
+                    f'loading="lazy"></button>')
+            thumbs = "".join(buttons)
         specs = "".join(
             f'<tr><th>{esc(s["label"])}</th><td>{esc(s.get("value", ""))}</td></tr>'
             for s in p["specs"])
@@ -1078,8 +1151,11 @@ def build_product_pages(products):
               (cat['name'], f"/category/{cat['slug']}/"), (p['name'], None)])}
     <div class="cat-product-layout">
       <div class="cat-gallery">
-        <div class="cat-gallery-main"><img src="{url_path(cover)}" alt="{esc(p['name'])}" width="800" height="600"></div>
+        <div class="cat-gallery-main" role="button" tabindex="0" aria-label="Enlarge product photo">
+          <img src="{url_path(cover)}" alt="{esc(p['name'])}" width="800" height="600">
+        </div>
         {f'<div class="cat-gallery-thumbs">{thumbs}</div>' if thumbs else ''}
+        <p class="cat-photo-note">Click the photo to enlarge; use the thumbnails to switch.</p>
       </div>
       <div class="cat-product-info">
         <div class="cat-product-brand">Category: <strong><a href="/category/{cat['slug']}/">{esc(cat['name'])}</a></strong></div>
@@ -1103,7 +1179,14 @@ def build_product_pages(products):
       {quote_button("Contact us", "/contact/")}
     </div>
   </div>
-</section>"""
+</section>
+
+<div class="cat-lightbox" id="cat-lightbox" role="dialog" aria-modal="true" aria-label="Product photo">
+  <button class="cat-lightbox-nav cat-lightbox-prev" type="button" aria-label="Previous photo">‹</button>
+  <img id="cat-lightbox-img" src="" alt="">
+  <button class="cat-lightbox-nav cat-lightbox-next" type="button" aria-label="Next photo">›</button>
+  <button class="cat-lightbox-close" type="button" aria-label="Close photo">×</button>
+</div>"""
 
         jsonld = {
             "@context": "https://schema.org",
@@ -1120,6 +1203,7 @@ def build_product_pages(products):
             description=p["summary"],
             path=f"product/{p['slug']}/",
             main_html=main, active_url="/products/", jsonld=jsonld,
+            extra_js=GALLERY_JS,
         )
         out = ROOT / "product" / p["slug"] / "index.html"
         out.parent.mkdir(parents=True, exist_ok=True)

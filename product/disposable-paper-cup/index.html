@@ -36,9 +36,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/css/design-system.css?v=df28b88617">
-  <link rel="stylesheet" href="/assets/css/intro.css?v=df28b88617">
-  <link rel="stylesheet" href="/assets/css/catalog.css?v=df28b88617">
+  <link rel="stylesheet" href="/assets/css/design-system.css?v=579dd6cde2">
+  <link rel="stylesheet" href="/assets/css/intro.css?v=579dd6cde2">
+  <link rel="stylesheet" href="/assets/css/catalog.css?v=579dd6cde2">
 </head>
 <body>
 
@@ -96,8 +96,11 @@
   <nav class="cat-breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="cat-bc-sep">/</span><a href="/products/">Products</a><span class="cat-bc-sep">/</span><a href="/category/paper-cup/">Paper Cups</a><span class="cat-bc-sep">/</span><span class="cat-bc-current">Printed Paper Cup 8-9 oz</span></nav>
     <div class="cat-product-layout">
       <div class="cat-gallery">
-        <div class="cat-gallery-main"><img src="/assets/uploads/09_6e7db72c8d2d0de3d7908fbbdda88444_EN.webp" alt="Printed Paper Cup 8-9 oz" width="800" height="600"></div>
-        <div class="cat-gallery-thumbs"><button type="button"><img src="/assets/uploads/09_6e7db72c8d2d0de3d7908fbbdda88444_EN.webp" alt="" loading="lazy"></button><button type="button"><img src="/assets/uploads/10_cb24047e41a8d15598bd09fb941a5b58_EN.webp" alt="" loading="lazy"></button></div>
+        <div class="cat-gallery-main" role="button" tabindex="0" aria-label="Enlarge product photo">
+          <img src="/assets/uploads/09_6e7db72c8d2d0de3d7908fbbdda88444_EN.webp" alt="Printed Paper Cup 8-9 oz" width="800" height="600">
+        </div>
+        <div class="cat-gallery-thumbs"><button type="button" class="active" aria-label="Photo 1"><img src="/assets/uploads/09_6e7db72c8d2d0de3d7908fbbdda88444_EN.webp" alt="Printed Paper Cup 8-9 oz photo 1" loading="lazy"></button><button type="button" aria-label="Photo 2"><img src="/assets/uploads/10_cb24047e41a8d15598bd09fb941a5b58_EN.webp" alt="Printed Paper Cup 8-9 oz photo 2" loading="lazy"></button></div>
+        <p class="cat-photo-note">Click the photo to enlarge; use the thumbnails to switch.</p>
       </div>
       <div class="cat-product-info">
         <div class="cat-product-brand">Category: <strong><a href="/category/paper-cup/">Paper Cups</a></strong></div>
@@ -112,9 +115,7 @@
         </div>
       </div>
     </div>
-    <div class="cat-block"><h2>Description</h2><div class="cat-desc"><p>Printed paper cups for hot and cold drinks, made from food-grade paper with a<br>
-PE lining. The cup is printed to your artwork and packed either for retail<br>
-shelves or in bulk cartons for distributors.</p>
+    <div class="cat-block"><h2>Description</h2><div class="cat-desc"><p>Printed paper cups for hot and cold drinks, made from food-grade paper with a PE lining. The cup is printed to your artwork and packed either for retail shelves or in bulk cartons for distributors.</p>
 <ul><li>Food-grade paper with PE lining</li><li>Custom print, up to 6 colours</li><li>Retail pack or bulk carton</li><li>Sizes from small tasting cups to 22 oz</li></ul></div></div>
 <div class="cat-block"><h2>Specifications</h2><div class="cat-spec-table"><table><tr><th>Capacity</th><td>Approx. 8-9 oz / 250 ml</td></tr><tr><th>Material</th><td>Food-grade paper with PE lining</td></tr><tr><th>Printing</th><td>Custom, up to 6 colours</td></tr></table></div></div>
 <div class="cat-block"><h2>Ordering</h2><div class="cat-spec-table"><table><tr><th>Packing</th><td>40 pcs/pack, cartons available</td></tr></table></div></div>
@@ -125,6 +126,13 @@ shelves or in bulk cartons for distributors.</p>
     </div>
   </div>
 </section>
+
+<div class="cat-lightbox" id="cat-lightbox" role="dialog" aria-modal="true" aria-label="Product photo">
+  <button class="cat-lightbox-nav cat-lightbox-prev" type="button" aria-label="Previous photo">‹</button>
+  <img id="cat-lightbox-img" src="" alt="">
+  <button class="cat-lightbox-nav cat-lightbox-next" type="button" aria-label="Next photo">›</button>
+  <button class="cat-lightbox-close" type="button" aria-label="Close photo">×</button>
+</div>
   </main>
 
   <footer class="intro-footer">
@@ -193,6 +201,70 @@ shelves or in bulk cartons for distributors.</p>
       }
       lastScrollY = y;
     }, { passive: true });
+  </script>
+  <script>
+    (function () {
+      var wrap = document.querySelector('.cat-gallery-main');
+      var main = wrap && wrap.querySelector('img');
+      var box = document.getElementById('cat-lightbox');
+      var boxImg = document.getElementById('cat-lightbox-img');
+      if (!wrap || !main || !box || !boxImg) return;
+
+      var thumbs = Array.prototype.slice.call(
+        document.querySelectorAll('.cat-gallery-thumbs button'));
+      var sources = thumbs.length
+        ? thumbs.map(function (b) { return b.querySelector('img').getAttribute('src'); })
+        : [main.getAttribute('src')];
+      var index = 0;
+
+      if (sources.length < 2) box.classList.add('single');
+
+      function show(i, inBox) {
+        index = (i + sources.length) % sources.length;
+        main.src = sources[index];
+        thumbs.forEach(function (b, n) { b.classList.toggle('active', n === index); });
+        if (inBox) boxImg.src = sources[index];
+      }
+
+      thumbs.forEach(function (b, i) {
+        b.addEventListener('click', function () {
+          show(i, box.classList.contains('open'));
+        });
+      });
+
+      function open() {
+        boxImg.src = sources[index];
+        boxImg.alt = main.alt;
+        box.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function close() {
+        box.classList.remove('open');
+        document.body.style.overflow = '';
+      }
+
+      wrap.addEventListener('click', open);
+      wrap.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+      });
+
+      box.addEventListener('click', function (e) { if (e.target === box) close(); });
+      box.querySelector('.cat-lightbox-close').addEventListener('click', close);
+      box.querySelector('.cat-lightbox-prev').addEventListener('click', function (e) {
+        e.stopPropagation(); show(index - 1, true);
+      });
+      box.querySelector('.cat-lightbox-next').addEventListener('click', function (e) {
+        e.stopPropagation(); show(index + 1, true);
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (!box.classList.contains('open')) return;
+        if (e.key === 'Escape') close();
+        if (e.key === 'ArrowLeft') show(index - 1, true);
+        if (e.key === 'ArrowRight') show(index + 1, true);
+      });
+    })();
   </script>
 </body>
 </html>
