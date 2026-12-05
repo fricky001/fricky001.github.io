@@ -487,9 +487,18 @@ def page_header(active_url=""):
         tel = re.sub(r"[^\d+]", "", phone)
         phone_html = (f'<a href="tel:{esc(tel)}">{icon("phone", 13)} {esc(phone)}</a>')
 
-    mobile = "\n    ".join(
+    nav_mobile = "\n    ".join(
         f'<a href="{url}" onclick="closeMobileNav()">{esc(label)}</a>'
-        for label, url in NAV + [(c["name"], f'/category/{c["slug"]}/') for c in CATEGORIES])
+        for label, url in NAV)
+    cat_mobile = "\n    ".join(
+        f'<a class="intro-nav-mobile-cat" href="/category/{c["slug"]}/" '
+        f'onclick="closeMobileNav()">{esc(c["name"])}</a>'
+        for c in CATEGORIES)
+    mobile = (f'<button type="button" class="intro-nav-mobile-close" '
+              f'aria-label="Close menu">×</button>\n    '
+              + nav_mobile
+              + '\n    <div class="intro-nav-mobile-label">Product categories</div>\n    '
+              + cat_mobile)
 
     return f"""  <header class="intro-header">
     <div class="intro-header-inner">
@@ -600,6 +609,8 @@ NAV_JS = """  <script>
       mobileNav.classList.remove('open');
       hamburger.setAttribute('aria-expanded', 'false');
     }
+    var mobileClose = document.querySelector('.intro-nav-mobile-close');
+    if (mobileClose) mobileClose.addEventListener('click', closeMobileNav);
     document.addEventListener('click', function (e) {
       if (!hamburger.contains(e.target) && !mobileNav.contains(e.target)) closeMobileNav();
     });

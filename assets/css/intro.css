@@ -1701,3 +1701,30 @@
   font-weight: 600;
   font-size: 13px;
 }
+
+/* Mobile drawer: close button and grouped category list */
+.intro-nav-mobile { padding-top: 56px; }
+.intro-nav-mobile-close {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 40px;
+  height: 40px;
+  font-size: 30px;
+  line-height: 1;
+  color: var(--color-text-secondary);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.intro-nav-mobile-label {
+  margin: 18px 6px 6px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.intro-nav-mobile a.intro-nav-mobile-cat {
+  padding-left: 18px;
+  font-size: 14px;
+}
