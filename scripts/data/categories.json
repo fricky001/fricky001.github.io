@@ -40,5 +40,11 @@
     "name": "Trash Bags",
     "tagline": "Roll & flat bags, custom packed",
     "description": "Roll and flat trash bags in custom sizes, thickness and colours, packed under your own brand."
+  },
+  {
+    "slug": "fresh-keeping-bag",
+    "name": "Fresh-keeping Bags",
+    "tagline": "Food storage bags in rolls",
+    "description": "Food-grade storage bags in rolls for kitchens, supermarkets and retail packing, in standard or custom sizes."
   }
 ]

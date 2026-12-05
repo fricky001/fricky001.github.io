@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
 build_catalog.py
@@ -54,8 +54,6 @@ OTHER_ITEMS = [
     "Disposable Cutlery",
     "Drinking Straws",
     "Paper Napkins",
-    "Paper Bags",
-    "Fresh-keeping Bags",
     "Disposable Gloves",
     "Plastic Tablecloths",
 ]
@@ -272,6 +270,7 @@ def load_categories():
 
 CATEGORIES = load_categories()
 CATEGORY_BY_SLUG = {c["slug"]: c for c in CATEGORIES}
+CATEGORY_ORDER = {c["slug"]: i for i, c in enumerate(CATEGORIES)}
 
 
 def load_products():
@@ -319,7 +318,8 @@ def load_products():
             "body": body,
             "url": f"/product/{quote(md_file.stem)}/",
         })
-    products.sort(key=lambda p: p["name"].lower())
+    # 依分类顺序排列，产品页与分类页的次序才会跟导览一致
+    products.sort(key=lambda p: (CATEGORY_ORDER[p["category"]], p["name"].lower()))
     return products
 
 
@@ -670,16 +670,16 @@ def product_card(product):
     photo = (f'<picture><source srcset="{thumb}" type="image/webp">{img}</picture>'
              if thumb else img)
     moq = product["moq"]
-    if moq.isdigit():
-        moq_label = f"MOQ {moq} pcs"
-    else:
-        moq_label = moq or "Quoted to order"
+    summary = product["summary"]
+    if len(summary) > 96:
+        summary = summary[:93].rsplit(" ", 1)[0] + "…"
     return f"""<a class="cat-card" href="{product['url']}">
   <div class="cat-card-photo">{photo}</div>
   <div class="cat-card-body">
     <h3>{esc(product['name'])}</h3>
     <div class="cat-card-brand">{esc(product['category_name'])}</div>
-    <div class="cat-card-price">{esc(moq_label)}</div>
+    <p class="cat-card-summary">{esc(summary)}</p>
+    <span class="cat-card-more">View details →</span>
   </div>
 </a>"""
 
@@ -691,6 +691,15 @@ def category_card(cat, count=0):
   <p>{esc(cat['description'])}</p>
   <span class="intro-cat-chip-more">View range →</span>
 </a>"""
+
+
+def category_chips(active=""):
+    """產品頁與分類頁共用的篩選列：All + 每個分類，目前頁面高亮。"""
+    items = [f'<a class="cat-chip{" active" if not active else ""}" href="/products/">All</a>']
+    for c in CATEGORIES:
+        cls = "cat-chip active" if c["slug"] == active else "cat-chip"
+        items.append(f'<a class="{cls}" href="/category/{c["slug"]}/">{esc(c["name"])}</a>')
+    return f'<div class="cat-chips">{"".join(items)}</div>'
 
 
 def section_heading(label, title, text=""):
@@ -731,7 +740,7 @@ def build_home_page(products):
         f'<div class="intro-value-text"><strong>{esc(t)}</strong><span>{esc(d)}</span></div></div>'
         for t, d in values)
 
-    stats = [("7", "Product lines"), ("2", "Company & factory sites"),
+    stats = [("8", "Product lines"), ("2", "Company & factory sites"),
              ("OEM", "Custom orders welcome"), ("FOB", "Export terms")]
     stats_html = "".join(
         f'<div class="intro-stat-card"><span class="intro-stat-num">{esc(n)}</span>'
@@ -758,7 +767,7 @@ def build_home_page(products):
         cards = "\n".join(product_card(p) for p in featured)
         featured_section = f"""<section class="intro-section" id="featured">
   <div class="intro-container">
-    {section_heading("PRODUCTS", "Featured products",
+    {section_heading("FEATURED", "Featured products",
                      "A selection of what we produce and export. Every item can be customized.")}
     <div class="cat-grid">
 {cards}
@@ -785,7 +794,6 @@ def build_home_page(products):
       <span>Factory-direct pricing</span>
       <span>Custom printing</span>
       <span>Food-contact compliant</span>
-
     </div>
     <div class="intro-hero-actions">
       {quote_button("View products", "/products/")}
@@ -794,10 +802,10 @@ def build_home_page(products):
   </div>
 </section>
 
-<section class="intro-section" id="products">
+{featured_section}<section class="intro-section intro-section-alt" id="products">
   <div class="intro-container">
-    {section_heading("PRODUCTS", "One-stop catering packaging",
-                     "Seven core product lines, plus cutlery, straws, napkins, foil containers and other takeaway supplies.")}
+    {section_heading("PRODUCT RANGE", "One-stop catering packaging",
+                     "Product lines for takeaway and food service, plus cutlery, straws, napkins, foil containers and other supplies.")}
     <div class="intro-cat-grid">
 {cats_html}
     </div>
@@ -808,7 +816,7 @@ def build_home_page(products):
   </div>
 </section>
 
-{featured_section}<section class="intro-section intro-section-alt" id="about">
+<section class="intro-section" id="about">
   <div class="intro-container">
     <div class="intro-about-layout">
       <div class="intro-about-text">
@@ -856,7 +864,7 @@ def build_home_page(products):
   </div>
 </section>
 
-<section class="intro-section intro-section-alt" id="contact">
+<section class="intro-section" id="contact">
   <div class="intro-container">
     {section_heading("CONTACT", "Tell us what you need",
                      "Send the item, size, printing and quantity — we will reply with a quotation.")}
@@ -920,25 +928,34 @@ def build_home_page(products):
 # ── 產品總覽 ────────────────────────────────────────────
 
 def build_products_page(products):
-    counts = {c["slug"]: sum(1 for p in products if p["category"] == c["slug"])
-              for c in CATEGORIES}
-    cats_html = "\n".join(category_card(c, counts[c["slug"]]) for c in CATEGORIES)
     other_chips = "".join(f'<span class="intro-cat-chip">{esc(i)}</span>'
                           for i in OTHER_ITEMS)
+
+    if products:
+        grid = ('<div class="cat-grid">\n'
+                + "\n".join(product_card(p) for p in products)
+                + "\n</div>")
+    else:
+        grid = """<div class="cat-empty">
+  <p>Product pages are being prepared. Tell us the item, size and quantity you need
+     and we will send a quotation within one working day.</p>
+  <a href="/contact/">Request a quote →</a>
+</div>"""
 
     main = f"""<section class="intro-subhero">
   <div class="intro-container">
     {breadcrumb([("Home", "/"), ("Products", None)])}
     <h1>Products</h1>
-    <p>Seven core product lines for takeaway and food service, produced in our own
-       factories or by long-term partner plants.</p>
+    <p>Product lines for takeaway and food service, produced in our own factories or by
+       long-term partner plants. Every item can be customized in size, printing and packing.</p>
   </div>
 </section>
 
 <section class="intro-section">
   <div class="intro-container">
-    <div class="intro-cat-grid">
-{cats_html}
+    {category_chips()}
+    <div class="cat-products" style="margin-top:26px;">
+{grid}
     </div>
     <div class="cat-block" style="margin-top:44px;">
       <h2>Other items we supply</h2>
@@ -956,8 +973,8 @@ def build_products_page(products):
     return render_page(
         title=f"Products — {SETTINGS['short_name']}",
         description=("Paper cups, paper bowls, paper bags, paper ashtrays, plastic cups, "
-                     "plastic fast food boxes and trash bags, plus cutlery, straws, napkins "
-                     "and foil containers."),
+                     "plastic fast food boxes, trash bags and fresh-keeping bags, plus cutlery, "
+                     "straws, napkins and foil containers."),
         path="products/", main_html=main, active_url="/products/",
     )
 
@@ -978,10 +995,6 @@ def build_category_pages(products):
       <a href="/contact/">Request a quote →</a>
     </div>"""
 
-        others = "".join(
-            f'<a class="cat-chip" href="/category/{o["slug"]}/">{esc(o["name"])}</a>'
-            for o in CATEGORIES if o["slug"] != cat["slug"])
-
         main = f"""<section class="cat-section">
   <div class="cat-container">
 {breadcrumb([("Home", "/"), ("Products", "/products/"), (cat['name'], None)])}
@@ -990,10 +1003,9 @@ def build_category_pages(products):
       <h1>{esc(cat['name'])}</h1>
       <p>{esc(cat['description'])}</p>
     </div>
+    {category_chips(cat['slug'])}
+    <div class="cat-products" style="margin-top:26px;">
 {grid}
-    <div class="cat-block" style="margin-top:44px;">
-      <h2>Other categories</h2>
-      <div class="cat-chips">{others}</div>
     </div>
     <div class="home-cta">
       <p>Custom sizes, printing and packaging are available for every item in this range.</p>
@@ -1167,7 +1179,7 @@ def build_about_page():
       </div>
       <div>
         <div class="intro-stats">
-          <div class="intro-stat-card"><span class="intro-stat-num">7</span><span class="intro-stat-label">Core product lines</span></div>
+          <div class="intro-stat-card"><span class="intro-stat-num">8</span><span class="intro-stat-label">Core product lines</span></div>
           <div class="intro-stat-card"><span class="intro-stat-num">2</span><span class="intro-stat-label">Company &amp; factory sites</span></div>
           <div class="intro-stat-card"><span class="intro-stat-num">OEM</span><span class="intro-stat-label">Custom orders welcome</span></div>
           <div class="intro-stat-card"><span class="intro-stat-num">FOB</span><span class="intro-stat-label">Export terms</span></div>

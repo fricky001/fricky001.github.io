@@ -1201,3 +1201,27 @@
     flex: 0 0 240px;
   }
 }
+
+/* ── Centor 产品卡：简介两行 + 详情链接 ── */
+.cat-card-body { display: flex; flex-direction: column; }
+.cat-card-summary {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+  margin-top: 6px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  flex: 1;
+}
+.cat-card-more {
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+/* 9 个筛选 chip 要挤进一行：缩小间距与内距 */
+.cat-chips { gap: 6px; }
+.cat-chip { padding: 5px 12px; font-size: 13px; }

@@ -1,0 +1,25 @@
+---
+name: Paper Ashtray with Sand Core
+category: paper-ashtray
+images:
+  - /assets/uploads/paper-ashtray.webp
+summary: Disposable paper ashtray with a sand core for hotels, restaurants and outdoor smoking areas.
+specs:
+  - label: Body
+    value: Coated paper
+  - label: Core
+    value: Sand, fire resistant
+  - label: Printing
+    value: Custom
+packaging: Sleeved, carton packed
+published: true
+featured: false
+---
+
+A disposable ashtray for hotel rooms, restaurant terraces and outdoor
+seating. The paper body holds a sand core that puts out the cigarette, and the
+whole ashtray can be thrown away after use.
+
+- Coated paper body with sand core
+- Stackable for storage
+- Custom print on the outside

@@ -82,6 +82,7 @@ collections:
           - { label: "Plastic Cups", value: "plastic-cup" }
           - { label: "Plastic Fast Food Boxes", value: "plastic-fast-food-box" }
           - { label: "Trash Bags", value: "trash-bag" }
+          - { label: "Fresh-keeping Bags", value: "fresh-keeping-bag" }
         # <<< CATEGORY_OPTIONS_END
 
       - label: 产品图片
