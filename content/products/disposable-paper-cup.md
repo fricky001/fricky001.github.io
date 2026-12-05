@@ -13,13 +13,12 @@ specs:
   - label: Printing
     value: Custom, up to 6 colours
 packaging: 40 pcs/pack, cartons available
+moq: ''
 published: true
 featured: true
 ---
 
-Printed paper cups for hot and cold drinks, made from food-grade paper with a
-PE lining. The cup is printed to your artwork and packed either for retail
-shelves or in bulk cartons for distributors.
+Printed paper cups for hot and cold drinks, made from food-grade paper with a PE lining. The cup is printed to your artwork and packed either for retail shelves or in bulk cartons for distributors.
 
 - Food-grade paper with PE lining
 - Custom print, up to 6 colours
