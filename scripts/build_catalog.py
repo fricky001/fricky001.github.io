@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
 build_catalog.py
@@ -1222,7 +1222,7 @@ def build_product_pages(products):
 
 def build_about_page():
     values = [
-        ("Our own production", "Two sites: the trading company in Yongchun and the factory in Nan'an, both in Quanzhou, Fujian."),
+        ("Our own production", "Two locations: the trading company in Yongchun and the factory in Nan'an, both in Quanzhou, Fujian."),
         ("Food-contact compliance", "Paper, plastic and coatings are selected and produced to international food-contact regulations."),
         ("Custom work as standard", "Sizes, printing, colours and packaging are made to the buyer's specification."),
         ("One point of contact", "Quotation, samples, production, documentation and shipping handled by the same team."),
@@ -1287,7 +1287,7 @@ def build_about_page():
 
 <section class="intro-section intro-section-alt">
   <div class="intro-container">
-    {section_heading("OUR SITES", "Company office and factory",
+    {section_heading("OUR LOCATIONS", "Company office and factory",
                      "Both in Quanzhou, Fujian, within an hour of each other.")}
     <div class="intro-cat-grid home-contact-grid">
       <div class="intro-cat-card">
