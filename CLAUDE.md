@@ -1,45 +1,47 @@
-# 東光醫療器材官網
+﻿# 森拓实业官网（Centor）
 
-台南東光醫療器材行的純靜態官網，部署在 GitHub Pages（main 分支）。
+`Yongchun Centor Trading Co., Ltd` 的一次性餐具 B2B 英文官网，纯静态，部署在 GitHub Pages
+（main 分支），绑定 `www.centorindustry.com`。
 
-## 網站怎麼組成
+## 网站怎么组成
 
-- 首頁、分類頁、品牌頁、商品頁、租借頁、補助頁、文章頁與 `sitemap.xml` 都由 `scripts/build_catalog.py` 產生（Python 標準庫）。
-  這些頁面的文字與版面要改產生器，不要直接改產出的 HTML——下次建置會被覆蓋。
-- `about/index.html`（關於我們）是手刻頁，內容直接改它；頁首頁尾由產生器的 `sync_about_chrome()` 同步。
-- 樣式在 `assets/css/`；改了樣式，產生器會自動更新版本號。
-- 商品資料在 `content/products/*.md`，由後台（Sveltia CMS，`admin/`）維護，欄位契約見產生器開頭註解與 `docs/商品內容整理規則.md`。
-- 文章專區（`/articles/`）的文章在 `content/articles/*.md`，同樣由後台維護、由產生器產生列表頁與文章頁。
-- 改完可跑 `python3 scripts/build_catalog.py` 重建；main 上的 CI 也會自動重建並提交產出。
+- 所有页面都由 `scripts/build_catalog.py` 产生（Python 标准库，不装套件）：
+  首页、`/products/`、`/category/<slug>/`、`/product/<slug>/`、`/about/`、`/contact/`、
+  `/articles/`、`404.html`、`sitemap.xml`、`robots.txt`。
+  **文字与版面要改产生器，不要直接改产出的 HTML**——下次建置会被覆盖。
+- 样式在 `assets/css/`：`design-system.css`（颜色变量）、`intro.css`（页首页尾、首页、关于页）、
+  `catalog.css`（产品与文章页）。改颜色只改变数。
+- 内容：`content/products/*.md`、`content/articles/*.md`、`content/settings/company.yml`，
+  由后台（Sveltia CMS，`admin/`）维护，栏位契约见 `docs/商品內容整理規則.md`。
+- 分类清单：`scripts/data/categories.json`（唯一来源）。改完执行
+  `python scripts/gen_cms_options.py` 把选项同步到 `admin/config.yml`。
+- 图片：`assets/uploads/`；卡片缩图由 `scripts/make_thumbs.py` 产生到 `assets/thumbs/`。
+- 品牌图示：`scripts/make_icons.py` 产生 `logo.png`、`favicon.ico`、`icon-96/192.png`、
+  `apple-touch-icon.png`（全部用程序画，不依赖设计档）。
+- 公司资料（名称、邮箱、电话、地址）只在 `content/settings/company.yml`，页首页尾与
+  `/contact/` 都从这份读取；后台「公司资料」可改，不需要动程序。
 
 ## 分支
 
-修改直接提交並推送到 main，不用另開分支、也不用開 PR（推上 main 就會上線）。
-LINE 修改請求不適用這條，照下方守則與它自己的預覽流程走。
+修改直接提交并推送到 `main`，不用另开分支、也不用开 PR（推上 main 就会上线）。
+CI（`.github/workflows/build-catalog.yml`）会在 `content/`、`assets/`、`scripts/` 变动时
+重建并提交产出。
 
-## LINE 修改請求守則
+## 改东西时的规矩
 
-> 只適用於 `.github/workflows/line-request.yml`（店裡的人透過 LINE 提出修改）執行時。
-> 人在本機開發時不受這一段限制。
+- **语言分工**：网站前台一律英文；后台栏位标签与提示一律简体中文。
+- **不要编造事实**：电话、邮箱、地址、认证、产能、客户名单都要有来源；没有就留空，
+  页面会自动隐藏该栏位（公司资料的空值不会显示成假链接）。
+- 后台字段必须与产生器读取的字段一致：`name`、`category`、`images`、`summary`、`specs`、
+  `packaging`、`moq`、`body`、`published`、`featured`。
+- 新增分类：改 `scripts/data/categories.json` → 跑 `gen_cms_options.py` → 重新建置；
+  分类页、导览下拉、页尾链接都会自动出现。
+- 产品网址来自英文名称（`{{fields.name}}`），上架后不要随意改名；文章网址是
+  「日期＋短码」，标题可改。
+- 目前站上没有商品与文章，分类页会显示「报价洽询」的空白状态，这是预期行为。
 
-**可以改**：網站上的文字、排版、樣式、聯絡資訊、營業時間、關於我們，以及產生這些頁面的 `scripts/build_catalog.py` 裡對應的文字與版面。
-補助試算（`/subsidy/`）也可以改，包含品項、給付上限、使用年限、部分負擔比率等法規數字（`assets/js/subsidy.js`）與頁面說明；
-法規數字照對方寫的改，summary 列出改了哪些品項或數字、改前改後各是多少。
+## 部署与后台
 
-**不可以改**（遇到就 refused，並說明原因）：
-- `admin/`（後台）、`.github/`（自動化設定）、`CLAUDE.md` 本身（這三項與下方的商品資料、網域 `CNAME`、`robots.txt` 就算改了也會被工作流程自動還原）
-- `content/products/` 的商品資料：請對方改用商品管理後台，說明文件在 `docs/商品管理後台使用說明.md`
-- 追蹤碼（GA4）、網域、`robots.txt`、任何金鑰或帳號設定
-
-全站調整（換顏色、換字體、調整整體間距）也可以做：每件修改都會先出預覽，提出的人確認後在 LINE 按［上線］才會生效。
-
-**做法**：
-- 只做對方要求的那件事，不順手「優化」其他地方。
-- 顏色、字體、間距優先改 `assets/css/design-system.css` 的變數（例如底色是 `--color-bg`、品牌色是 `--color-primary`），
-  不要逐頁替換寫死的值。換色時留意文字與底色的對比，若新顏色會讓字變難讀，在 summary 提醒。
-- 牽動範圍大的修改（全站換色、刪掉整個區塊或頁面），summary 要講清楚影響到哪些地方。
-- 要求不清楚時（例如「那個字改大一點」但不知道是哪裡）就 refused，reason 寫出要反問的問題；不要猜。
-- 對方表示要放棄這件修改時回報 cancel，不改檔案；系統會再跟對方確認。
-- 對方說預覽沒問題、要上線時，不用再改任何東西：回報 nochange，summary 簡短說明可以按［上線］。不要叫對方去找網站負責人。
-- 電話、地址、營業時間、價格這類事實，照對方寫的改，不自行補充或推測。
-- summary 寫給不懂程式的店員看：改了哪裡、看起來會怎樣，2～4 句白話。
+登录用 Sveltia CMS Additions（Cloudflare Worker）；换域名后要把新域名加进
+Worker 的 Allowed Domains，否则后台会显示「无法连接 Sveltia CMS Additions」。
+细节见 `docs/後台部署設定.md`。

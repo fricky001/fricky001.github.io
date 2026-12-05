@@ -1,0 +1,44 @@
+[
+  {
+    "slug": "paper-cup",
+    "name": "Paper Cups",
+    "tagline": "Hot & cold drink cups, 4–22 oz",
+    "description": "Single-wall and double-wall paper cups for hot and cold drinks, with matching lids, food-grade coatings and full-wrap custom printing."
+  },
+  {
+    "slug": "paper-bowl",
+    "name": "Paper Bowls",
+    "tagline": "Soup, salad & takeaway bowls",
+    "description": "Soup, noodle, salad and takeaway bowls with matching lids, in PE or PLA lining, with custom sizes and printing."
+  },
+  {
+    "slug": "paper-bag",
+    "name": "Paper Bags",
+    "tagline": "Kraft & white takeaway bags",
+    "description": "Kraft and white paper bags for takeaway, bakery and retail, with twisted or flat handles and your logo printed."
+  },
+  {
+    "slug": "paper-ashtray",
+    "name": "Paper Ashtrays",
+    "tagline": "Disposable ashtrays for hospitality",
+    "description": "Disposable paper ashtrays for hotels, restaurants, lounges and outdoor areas, with custom shapes and printing available."
+  },
+  {
+    "slug": "plastic-cup",
+    "name": "Plastic Cups",
+    "tagline": "PP & PET cups for cold drinks",
+    "description": "PP and PET cups for cold drinks, bubble tea and desserts, with dome or flat lids and straw options."
+  },
+  {
+    "slug": "plastic-fast-food-box",
+    "name": "Plastic Fast Food Boxes",
+    "tagline": "Microwave-safe takeout containers",
+    "description": "Microwave-safe PP containers, clamshells and compartment boxes for takeaway meals, with custom colours and printing."
+  },
+  {
+    "slug": "trash-bag",
+    "name": "Trash Bags",
+    "tagline": "Roll & flat bags, custom packed",
+    "description": "Roll and flat trash bags in custom sizes, thickness and colours, packed under your own brand."
+  }
+]

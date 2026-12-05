@@ -1,52 +1,83 @@
 #!/usr/bin/env python3
-"""由 assets/images/logo.png 產生各尺寸網站圖示。
+"""Generate the Centor brand mark and every site icon from code.
 
-產出：
-  icon-96.png / icon-192.png   圓形徽章、四角透明（與 favicon.ico 同一張圖）
-  apple-touch-icon.png         實心方塊、不透明，180x180
+Produces:
+  assets/images/logo.png    transparent round badge (header / footer / og:image)
+  icon-96.png, icon-192.png round badge, transparent corners
+  apple-touch-icon.png      opaque 180x180 tile for iOS home screen
+  favicon.ico               multi-size icon
 
-為什麼要額外給大張 PNG：
-Google 搜尋結果把 favicon 放進一個約 28px 的圓底裡，而且「會把過大的圖縮小，
-但不會把過小的圖放大」。favicon.ico 是多尺寸容器，最大只到 64px，Google 取到
-小張就只能置中擺著，實測橘色只佔圓底的 64%，外圈露出一圈灰白。給一張夠大的
-PNG，Google 縮到剛好鋪滿，透明的四角會被圓形遮罩裁掉，灰底就不會露出來。
-
-為什麼 apple-touch-icon 要不透明：
-iOS 把它貼到主畫面時會套圓角方形遮罩，透明的角會透出桌布。
-
-用法：python3 scripts/make_icons.py
+Run: python3 scripts/make_icons.py
 """
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "assets" / "images" / "logo.png"
+OUT = ROOT / "assets" / "images"
+GREEN = (30, 107, 79, 255)      # --color-primary
+GREEN_DARK = (20, 78, 57, 255)  # --color-primary-dark
+WHITE = (255, 255, 255, 255)
 
-# 徽章金色外框內側的底色，取自 logo.png
-FIELD = (240, 89, 37, 255)
+BASE = 1024                      # draw once at high resolution, then downscale
 
-ROUND_SIZES = [96, 192]   # 圓形、保留透明：瀏覽器與 Google 搜尋結果用
-TOUCH_SIZE = 180          # 實心方塊：iOS 主畫面用
+
+def draw_badge(size=BASE, background=None):
+    """Round green badge with a white paper-cup glyph."""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    if background:
+        d.rectangle([0, 0, size, size], fill=background)
+
+    pad = size * 0.03
+    d.ellipse([pad, pad, size - pad, size - pad], fill=GREEN)
+    # subtle inner ring
+    ring = size * 0.055
+    d.ellipse([ring, ring, size - ring, size - ring],
+              outline=(255, 255, 255, 46), width=max(2, int(size * 0.012)))
+
+    s = size / 1024.0
+
+    # cup body (trapezoid)
+    body = [(350 * s, 470 * s), (674 * s, 470 * s),
+            (628 * s, 790 * s), (396 * s, 790 * s)]
+    d.polygon(body, fill=WHITE)
+    # lid
+    d.rounded_rectangle([318 * s, 404 * s, 706 * s, 472 * s],
+                        radius=22 * s, fill=WHITE)
+    # lid rim
+    d.rounded_rectangle([300 * s, 386 * s, 724 * s, 420 * s],
+                        radius=16 * s, fill=GREEN_DARK)
+    # straw
+    d.line([(560 * s, 386 * s), (636 * s, 268 * s)],
+           fill=WHITE, width=int(24 * s))
+    # cup seam
+    d.line([(512 * s, 500 * s), (512 * s, 766 * s)],
+           fill=(30, 107, 79, 90), width=int(8 * s))
+    return img
 
 
 def main():
-    badge = Image.open(SRC).convert("RGBA")
+    OUT.mkdir(parents=True, exist_ok=True)
 
-    for size in ROUND_SIZES:
-        out = ROOT / f"icon-{size}.png"
+    badge = draw_badge()
+    logo = badge.resize((512, 512), Image.LANCZOS)
+    logo.save(OUT / "logo.png", format="PNG", optimize=True)
+    print("logo.png 512x512")
+
+    for size in (96, 192):
         badge.resize((size, size), Image.LANCZOS).save(
-            out, format="PNG", optimize=True)
-        print(f"✅ {out.name}：{size}x{size}，圓形保留透明，"
-              f"{out.stat().st_size:,} bytes")
+            ROOT / f"icon-{size}.png", format="PNG", optimize=True)
+        print(f"icon-{size}.png")
 
-    flat = Image.alpha_composite(Image.new("RGBA", badge.size, FIELD), badge)
-    touch = flat.resize((TOUCH_SIZE, TOUCH_SIZE), Image.LANCZOS)
-    assert touch.getchannel("A").getextrema() == (255, 255), "仍有透明像素"
-    out = ROOT / "apple-touch-icon.png"
-    touch.convert("RGB").save(out, format="PNG", optimize=True)
-    print(f"✅ {out.name}：{TOUCH_SIZE}x{TOUCH_SIZE}，實心不透明，"
-          f"{out.stat().st_size:,} bytes")
+    touch = draw_badge(background=GREEN).resize((180, 180), Image.LANCZOS)
+    touch.convert("RGB").save(ROOT / "apple-touch-icon.png", format="PNG", optimize=True)
+    print("apple-touch-icon.png 180x180")
+
+    ico = badge.resize((256, 256), Image.LANCZOS)
+    ico.save(ROOT / "favicon.ico", format="ICO",
+             sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])
+    print("favicon.ico")
 
 
 if __name__ == "__main__":

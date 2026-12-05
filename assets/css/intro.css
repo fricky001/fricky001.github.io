@@ -1,6 +1,6 @@
-/* ===================================================
-   INTRO PAGE — 東光醫療器材
-   Aesthetic: 陽春親民感 — warm, simple, functional
+﻿/* ===================================================
+   INTRO PAGE — Centor (header, footer, home, about)
+   Aesthetic: clean, warm, functional
    =================================================== */
 
 /* ── Header ──
@@ -1642,4 +1642,62 @@
   .intro-cat-grid { grid-template-columns: 1fr; }
   .intro-footer-bottom { flex-direction: column; text-align: center; }
   .intro-backcta { padding: 24px 20px; }
+}
+
+/* ── Centor 版型補充（B2B 官網用，沿用既有設計語彙） ── */
+.home-other-items { margin-top: 26px; justify-content: center; }
+
+.home-about-note {
+  margin-top: 22px;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  line-height: 1.85;
+}
+
+.home-cta {
+  text-align: center;
+  margin-top: 40px;
+  padding: 34px 20px;
+  background: var(--color-primary-pale);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.home-cta p {
+  color: var(--color-text-secondary);
+  margin-bottom: 18px;
+}
+
+.home-cta .btn-hero-primary,
+.home-cta .btn-hero-outline {
+  margin: 4px 6px;
+}
+
+.home-contact-grid { grid-template-columns: repeat(3, 1fr); }
+.home-contact-grid .intro-cat-card h3 { display: flex; align-items: center; gap: 10px; }
+.home-contact-grid .intro-cat-card p { word-break: break-word; }
+
+.intro-footer-about-text {
+  font-size: 13px;
+  line-height: 1.8;
+  color: rgba(255,255,255,0.5);
+  max-width: 300px;
+  margin-top: 12px;
+}
+
+@media (max-width: 900px) {
+  .home-contact-grid { grid-template-columns: 1fr; }
+}
+
+/* Footer: keep the four columns on one row even with long postal addresses */
+.intro-footer-inner { flex-wrap: wrap; }
+.intro-footer-col { min-width: 0; }
+.intro-footer-col:last-child { flex: 0 1 340px; max-width: 340px; }
+.intro-footer-col li span { overflow-wrap: anywhere; }
+
+/* Category card call-to-action */
+.intro-cat-card .intro-cat-chip-more {
+  color: var(--color-primary);
+  font-weight: 600;
+  font-size: 13px;
 }

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://dongguang-medical.com/sitemap.xml
+Sitemap: https://www.centorindustry.com/sitemap.xml

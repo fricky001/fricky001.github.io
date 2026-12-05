@@ -1,31 +1,31 @@
 /* =====================================================
    DESIGN SYSTEM — CSS Custom Properties
-   東光醫療器材 Brand: 亮橘 Vivid Orange #E8681A
-   全站僅使用亮橘家族＋暖色中性，避免多色系雜亂
+   Centor (森拓实业) Brand: deep paper green #1E6B4F
+   全站僅使用綠色家族＋暖色紙感中性，避免多色系雜亂
    換色時只需改本檔的色彩變數（含 --color-primary-rgb）
    ===================================================== */
 
 :root {
-  /* Brand Colors — vivid warm orange */
-  --color-primary:        #E8681A;
-  --color-primary-rgb:    232, 104, 26;  /* 供 rgba() 衍生透明色使用 */
-  --color-primary-dark:   #C25007;
-  --color-primary-light:  #F19256;
-  --color-primary-pale:   #FEF0E4;
+  /* Brand Colors — deep paper green */
+  --color-primary:        #1E6B4F;
+  --color-primary-rgb:    30, 107, 79;   /* 供 rgba() 衍生透明色使用 */
+  --color-primary-dark:   #144E39;
+  --color-primary-light:  #4E9377;
+  --color-primary-pale:   #E9F2ED;
 
-  /* Warm Neutrals */
-  --color-bg:             #FCF8F2;
+  /* Warm Paper Neutrals */
+  --color-bg:             #F8F7F2;
   --color-surface:        #FFFFFF;  /* 卡片、頁首等浮出面（原 --color-white 已併入） */
-  --color-border:         #F0DCC6;
-  --color-border-light:   #F7EEE2;
-  --color-text-primary:   #33200F;
-  --color-text-secondary: #8A6A50;
-  --color-text-muted:     #C0A98E;
-  --color-footer-bg:      #301A08;
+  --color-border:         #E1DDD1;
+  --color-border-light:   #EFEDE4;
+  --color-text-primary:   #1B2621;
+  --color-text-secondary: #5A675F;
+  --color-text-muted:     #93A097;
+  --color-footer-bg:      #12251C;
 
   /* Typography */
-  --font-primary:  'Noto Sans TC', 'Microsoft JhengHei', '微軟正黑體', 'PingFang TC', sans-serif;
-  --font-heading:  'Noto Sans TC', 'Microsoft JhengHei', '微軟正黑體', 'PingFang TC', sans-serif;
+  --font-primary:  'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  --font-heading:  'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
   --font-size-xs:   11px;
   --font-size-sm:   13px;
   --font-size-base: 15px;

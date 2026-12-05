@@ -3,33 +3,24 @@
 """
 build_catalog.py
 ────────────────
-靜態商品目錄產生器（僅使用 Python 標準庫）。
+森拓实业（Yongchun Centor Trading Co., Ltd）官方網站產生器。只用 Python 標準庫。
 
-讀取 content/products/<slug>.md（YAML frontmatter + Markdown 內文），產出：
+讀取 content/products/<slug>.md、content/articles/<slug>.md、content/settings/company.yml
+與 scripts/data/categories.json，產出：
 
-  index.html（網站根目錄）       首頁＝完整商品目錄（資訊列 + 搜尋 + 九大分類 + 聯絡資訊）
-  catalog/index.html            轉址頁（舊網址 → 首頁）
-  catalog/search-index.json     前端搜尋用輕量索引
-  category/<分類名>/index.html   分類頁（九大分類各一頁，含空分類）
-  product/<slug>/index.html     商品頁（圖庫、價格、規格表、說明、CTA、麵包屑、相關商品）
-  articles/index.html           文章列表（讀 content/articles/*.md，新的在前）
-  articles/<slug>/index.html    文章頁
-  sitemap.xml                   首頁 + 分類 + 品牌 + 商品頁 + 文章
+  index.html                     首頁（形象、七大類、關於、聯絡）
+  products/index.html            產品總覽（七大類）
+  category/<slug>/index.html     各分類頁
+  product/<slug>/index.html      商品頁（後台新增商品後自動出現）
+  about/index.html               關於我們
+  contact/index.html             聯絡我們
+  articles/index.html            文章列表
+  articles/<slug>/index.html     文章頁
+  404.html                       ＜找不到頁面＞
+  sitemap.xml / robots.txt
 
 用法：
-  python3 scripts/build_catalog.py        # 在 repo 任意位置執行皆可
-
-frontmatter 欄位契約（與內容編輯流程共用，勿任意更改）：
-  name(必填)、category(必填，九選一)、subcategory、price、brand、
-  has_variants(布林，後台「有多種價格」開關；關閉時忽略 variants)、
-  variants(label/price 清單，多規格商品用；有填則 price 由此推導)、
-  specs(label/value 清單)、images(路徑清單，相對網站根目錄)、published(預設 true)
-
-文章 frontmatter（content/articles/<slug>.md，內文為 Markdown）：
-  title(必填)、cover(封面圖路徑，只用在列表與分享縮圖)、
-  summary(列表與搜尋結果的摘要，空白時取內文開頭)、
-  related_products(相關商品的代碼清單，即 content/products/ 的檔名)、published(預設 true)。
-  沒有日期欄位：建立日期（排序）與最後更新日期（顯示）都由 git 紀錄算出，見 git_dates()
+  python3 scripts/build_catalog.py
 """
 
 import hashlib
@@ -48,100 +39,43 @@ from urllib.parse import quote
 ROOT = Path(__file__).resolve().parent.parent
 CONTENT_DIR = ROOT / "content" / "products"
 ARTICLES_DIR = ROOT / "content" / "articles"
-ARTICLES_TITLE = "文章專區"  # 列表頁標題、麵包屑與頁尾連結共用
-BASE_URL = "https://dongguang-medical.com"
+SETTINGS_FILE = ROOT / "content" / "settings" / "company.yml"
+CATEGORIES_FILE = ROOT / "scripts" / "data" / "categories.json"
 
-def _content_hash(paths):
-    """依檔案內容算版本號。
-
-    換行字元先正規化成 LF：Windows 的 git checkout 會把文字檔
-    轉成 CRLF，CI 的 Linux 則是 LF。直接雜湊原始位元組會讓
-    兩邊算出不同的號碼，產生的頁面就會來回跳。
-    """
-    blob = b"".join(
-        (ROOT / f).read_bytes().replace(b"\r\n", b"\n")
-        for f in paths if (ROOT / f).is_file()
-    )
-    return hashlib.md5(blob).hexdigest()[:10]
-
-
-# CSS 版本號（內容雜湊）：附加於樣式連結的 ?v=，
-# 樣式一有變動網址就不同，訪客瀏覽器不會再拿到舊快取
-CSS_VERSION = _content_hash(
-    "assets/css/" + f
-    for f in ("design-system.css", "intro.css", "catalog.css", "subsidy.css")
-)
-# 補助試算頁的資產版本號（前端程式與 Word 範本）：只影響 /subsidy/，
-# 不與全站 CSS 版本綁在一起，範本更新時才不會白白讓所有頁面的樣式失效
-SUBSIDY_ASSET_VERSION = _content_hash((
-    "assets/js/subsidy.js",
-    "assets/templates/certificate-template.json",
-))
-SITE_NAME = "東光醫療器材"
-SITE_NAME_FULL = "台南東光醫療器材"  # 頁首、頁尾顯示用店名
+BASE_URL = "https://www.centorindustry.com"
+BRAND = "Centor"
+COMPANY_NAME = "Yongchun Centor Trading Co., Ltd"
 PLACEHOLDER = "assets/images/placeholder.svg"
 LOGO = "assets/images/logo.png"
 
-# 洽詢電話（全站統一使用店面實際電話）
-PHONE_DISPLAY = "(06) 290-7244"
-PHONE_TEL = "062907244"
-
-# 販售藥商（東光自己）的法定資訊。每個商品都一樣，因此存在這裡由程式附在
-# 各商品「法定標示」區塊下方，不逐項寫進 frontmatter。
-STORE_REGULATORY = """
-販售藥商：東光儀器有限公司
-藥商地址：台南市東區崇德路 677、679 號
-藥商許可執照字號：南市衛藥販字第6221011898號
-諮詢專線：0911465368
-消費者使用前應詳閱產品說明書。
-"""
-
-# 商品頁電話按鈕下方的門市提示（後台的商品預覽也用這一行）
-PRODUCT_CTA_SUB = "門市：崇德路 677 號（台南市立醫院對面）・營業 9:30–21:30"
-
-# 蝦皮總開關。關閉時全站不出現任何蝦皮連結（頁首資訊列、頁尾圖示、商品頁
-# 下單按鈕），商品卡片的「線上可購」標記也一併隱藏——沒有可下單的去處時，
-# 那個標記等於在騙人。商品的 shopee_url 資料不動，改回 True 就全部回來。
-SHOPEE_ENABLED = False
-SHOPEE_SHOP_URL = "https://shopee.tw/shop/8642264"
-
-# Google Analytics 4。改追蹤碼只需改這裡，全站頁面與手刻的 about 頁一起生效。
-GA_MEASUREMENT_ID = "G-JYEZY3YK74"
-GA_TAG = f"""  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id={GA_MEASUREMENT_ID}"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){{dataLayer.push(arguments);}}
-    gtag('js', new Date());
-    gtag('config', '{GA_MEASUREMENT_ID}');
-  </script>"""
-
-# 九大分類（固定順序）：名稱、簡介、代表圖
-CATEGORIES = [
-    ("行動輔具", "輪椅、電動代步車、助行器、拐杖與相關配件"),
-    ("臥床照護", "電動照護床、氣墊床、移位輔具、管路與臥床照護用品"),
-    ("衛浴與居家安全", "便盆椅、洗澡椅、安全扶手、無障礙改善與沐浴清潔"),
-    ("呼吸照護", "氧氣製造機、抽痰機、噴霧器、陽壓呼吸器與洗鼻器"),
-    ("健康量測", "血壓計、血糖機、體溫計、血氧濃度計等居家量測儀器"),
-    ("復健理療", "熱敷墊、電療機、紅外線治療儀、復健器材與護具"),
-    ("照護耗材", "成人紙尿褲、看護墊、敷料人工皮、紗布棉棒等消耗品"),
-    ("營養保健", "成人營養補充、特殊配方與血糖管理營養品"),
-    ("其他", "診所與醫護設備、急救器材、醫療器械與居家生活用品"),
+# 首頁與產品頁的「其他品項」：公司簡介裡有、但沒有獨立分類的產品線
+OTHER_ITEMS = [
+    "Aluminum Foil Containers",
+    "Disposable Cutlery",
+    "Drinking Straws",
+    "Paper Napkins",
+    "Paper Bags",
+    "Fresh-keeping Bags",
+    "Disposable Gloves",
+    "Plastic Tablecloths",
 ]
-CATEGORY_NAMES = [c[0] for c in CATEGORIES]
 
-# 提供方式與購買方式的合法值（與 admin/config.yml 一致）
-OFFERINGS = ["線上選購", "門市洽詢"]
-SUBSIDIES = ["長照2.0輔具補助", "身障輔具補助"]
 
-PLACEHOLDER_SVG = """<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300">
-  <rect width="400" height="300" fill="#f0f0f0"/>
-  <rect x="150" y="100" width="100" height="80" rx="8" fill="#d0d0d0"/>
-  <circle cx="175" cy="125" r="15" fill="#b0b0b0"/>
-  <polygon points="150,180 185,140 215,165 240,145 280,180" fill="#c0c0c0"/>
-  <text x="200" y="220" font-family="sans-serif" font-size="14" fill="#999" text-anchor="middle">暫無圖片</text>
-</svg>
-"""
+def _content_hash(paths):
+    """依檔案內容算版本號，CSS 改了網址就變，訪客不會拿到舊快取。"""
+    digest = hashlib.md5()
+    for rel in sorted(paths):
+        path = ROOT / rel
+        if path.is_file():
+            digest.update(path.read_bytes().replace(b"\r\n", b"\n"))
+    return digest.hexdigest()[:10]
+
+
+CSS_VERSION = _content_hash([
+    "assets/css/design-system.css",
+    "assets/css/intro.css",
+    "assets/css/catalog.css",
+])
 
 
 def esc(s):
@@ -149,7 +83,7 @@ def esc(s):
 
 
 def url_path(path):
-    """網站絕對路徑（percent-encode 中文），path 不含開頭斜線。"""
+    """網站絕對路徑（percent-encode），path 不含開頭斜線。"""
     return "/" + quote(path)
 
 
@@ -170,12 +104,8 @@ def _scalar(val):
 
 
 def parse_frontmatter(text):
-    """回傳 (dict, body)。
-
-    支援：純量、字串清單、label/value 物件清單，以及 YAML 的區塊字串（`|`）。
-    區塊字串是給整段多行文字用的（如法規標示），後台的多行輸入框存檔時也會
-    寫成這個格式，因此必須讀得回來。
-    """
+    """回傳 (dict, body)。支援純量、字串清單、物件清單與 `|` 區塊字串。"""
+    text = text.lstrip("\ufeff")   # Windows 編輯器可能存成帶 BOM 的 UTF-8
     if not text.startswith("---"):
         return {}, text.strip()
     lines = text.split("\n")
@@ -188,19 +118,17 @@ def parse_frontmatter(text):
         return {}, text.strip()
 
     data = {}
-    cur_list = None   # 目前累積中的清單
-    cur_dict = None   # 清單中累積中的物件項目
-    block_key = None  # 目前累積中的區塊字串
+    cur_list = None
+    cur_dict = None
+    block_key = None
     block_lines = []
 
     def close_block():
-        """把累積的區塊字串收進 data，去掉尾端空行。"""
         while block_lines and not block_lines[-1].strip():
             block_lines.pop()
         data[block_key] = "\n".join(block_lines)
 
     for raw in lines[1:end]:
-        # 區塊字串優先處理：內容裡的空行與 # 都是文字，不能當空行或註解略過
         if block_key is not None:
             if not raw.strip():
                 block_lines.append("")
@@ -217,32 +145,32 @@ def parse_frontmatter(text):
         line = raw.strip()
         m = _KEY_RE.match(line)
 
-        if indent == 0 and m:                       # 頂層 key
+        if indent == 0 and m:
             key, val = m.group(1), _strip_comment(m.group(2))
             cur_dict = None
-            if val.startswith("|"):                  # 區塊字串，內容在後續縮排行
+            if val.startswith("|"):
                 block_key, block_lines = key, []
                 cur_list = None
                 continue
             if val in ("", "[]"):
-                data[key] = []                       # 可能接續清單項目
+                data[key] = []
                 cur_list = data[key] if val == "" else None
             else:
                 data[key] = _scalar(val)
                 cur_list = None
-        elif line.startswith("- ") or line == "-":   # 清單項目
+        elif line.startswith("- ") or line == "-":
             if cur_list is None:
                 continue
             item = line[1:].strip()
             dm = _KEY_RE.match(item)
-            if dm:                                   # 物件項目（如 specs）
+            if dm:
                 cur_dict = {dm.group(1): _scalar(_strip_comment(dm.group(2)))}
                 cur_list.append(cur_dict)
             else:
                 cur_dict = None
                 if item:
                     cur_list.append(_scalar(_strip_comment(item)))
-        elif indent > 0 and m and cur_dict is not None:  # 物件的後續欄位
+        elif indent > 0 and m and cur_dict is not None:
             cur_dict[m.group(1)] = _scalar(_strip_comment(m.group(2)))
 
     body = "\n".join(lines[end + 1:]).strip()
@@ -252,29 +180,24 @@ def parse_frontmatter(text):
 # ── Markdown → HTML（段落／粗體／清單／子標題） ─────────────────
 
 _BOLD_RE = re.compile(r"\*\*(.+?)\*\*")
-# 後台插入圖片時可能帶標題：![說明](網址 "標題")，標題不顯示，但要認得
 _IMG_RE = re.compile(r'!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
 _IMG_ESC_RE = re.compile(r"!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;.*?&quot;)?\)")
-# 斜體：後台的斜體鈕存成 _文字_ 或 *文字*；前後不能緊貼英數字（中文可以），網址、檔名裡的底線才不會被誤判
 _ITALIC_RE = re.compile(r"(?<![\w*])([*_])(?=\S)(.+?)(?<=\S)\1(?![\w*])", re.ASCII)
 _LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
 _UL_ITEM_RE = re.compile(r"^[-*]\s+")
-_OL_ITEM_RE = re.compile(r"^\d+[.、]\s*")
+_OL_ITEM_RE = re.compile(r"^\d+[.、)]\s*")
 
 
 def _inline(text):
     out = esc(text)
     out = _BOLD_RE.sub(r"<strong>\1</strong>", out)
     out = _ITALIC_RE.sub(r"<em>\2</em>", out)
-    # 圖片要比連結先換：![說明](網址) 去掉驚嘆號後就是連結的寫法
     out = _IMG_ESC_RE.sub(r'<img src="\2" alt="\1" loading="lazy" decoding="async">', out)
     out = _LINK_RE.sub(r'<a href="\2">\1</a>', out)
     return out
 
 
 def md_to_html(md, min_heading=3):
-    """min_heading：內文標題最大能到幾級。商品頁的商品名是 h1、區塊標題是 h2，
-    內文從 h3 起；文章頁只有文章標題是 h1，內文可以用 h2。"""
     if not md:
         return ""
     blocks = re.split(r"\n\s*\n", md.strip())
@@ -301,61 +224,59 @@ def md_to_html(md, min_heading=3):
     return "\n".join(parts)
 
 
-def md_to_text(md, limit=150):
-    """給 meta description 用的純文字摘要。"""
+def plain_text(md, limit=160):
     text = _IMG_RE.sub("", md or "")
-    text = _LINK_RE.sub(r"\1", text)   # 連結只留文字，不把網址印進摘要
+    text = _LINK_RE.sub(r"\1", text)
     text = re.sub(r"[#*>`\[\]()\-]", "", text)
-    text = re.sub(r"\s+", "", text)
+    text = re.sub(r"\s+", " ", text).strip()
     return text[:limit]
 
 
-# ── 讀取商品 ────────────────────────────────────────────
+# ── 讀取資料 ────────────────────────────────────────────
 
-def load_taxonomy():
-    """分類階層的唯一真相來源，用來驗證商品沒有用到已被更名／併走的子分類。"""
-    pairs = set()
-    path = ROOT / "scripts" / "data" / "taxonomy.tsv"
-    if not path.is_file():
-        return pairs          # 沒有階層檔時只做主分類檢查，不擋建置
-    for raw in path.read_text(encoding="utf-8").splitlines():
+def load_settings():
+    """content/settings/company.yml：一行一個 key: value，後台「公司資料」維護。"""
+    data = {
+        "name": COMPANY_NAME,
+        "short_name": BRAND,
+        "tagline": "Disposable tableware supplier",
+        "email": "",
+        "phone": "",
+        "whatsapp": "",
+        "wechat": "",
+        "hours": "",
+        "company_address": "",
+        "factory_address": "",
+    }
+    if not SETTINGS_FILE.is_file():
+        return data
+    for raw in SETTINGS_FILE.read_text(encoding="utf-8").splitlines():
         line = raw.strip()
-        if line and not line.startswith("#"):
-            cat, _, sub = line.partition("\t")
-            pairs.add((cat.strip(), sub.strip()))
-    return pairs
-
-
-def load_brands():
-    """{代碼: {…}}。品牌是獨立 collection，商品以代碼指向它。
-
-    代碼就是檔名（後台新增品牌時由名稱自動產生、之後不變），也是品牌頁網址；
-    舊資料若還留著 slug 欄位，仍以它為準。
-    """
-    brands = {}
-    brand_dir = ROOT / "content" / "brands"
-    if not brand_dir.is_dir():
-        return brands
-    for md_file in sorted(brand_dir.glob("*.md")):
-        fm, _ = parse_frontmatter(md_file.read_text(encoding="utf-8"))
-        slug = str(fm.get("slug", "")).strip() or md_file.stem
-        name = str(fm.get("name", "")).strip()
-        if not name:
-            print(f"⚠️  brands/{md_file.name}：缺少 name，略過", file=sys.stderr)
+        if not line or line.startswith("#") or ":" not in line:
             continue
-        brands[slug] = {
-            "slug": slug,
-            "name": name,
-            "url": f"/brand/{quote(slug)}/",
-        }
-    return brands
+        key, _, val = line.partition(":")
+        key = key.strip()
+        if key in data:
+            data[key] = _scalar(_strip_comment(val))
+    return data
 
 
-def load_products(brands, taxonomy=None):
-    taxonomy = taxonomy if taxonomy is not None else load_taxonomy()
+SETTINGS = load_settings()
+
+
+def load_categories():
+    if not CATEGORIES_FILE.is_file():
+        sys.exit(f"看不到分類檔：{CATEGORIES_FILE}")
+    return json.loads(CATEGORIES_FILE.read_text(encoding="utf-8"))
+
+
+CATEGORIES = load_categories()
+CATEGORY_BY_SLUG = {c["slug"]: c for c in CATEGORIES}
+
+
+def load_products():
     products = []
     if not CONTENT_DIR.is_dir():
-        print(f"⚠️  找不到 {CONTENT_DIR}", file=sys.stderr)
         return products
     for md_file in sorted(CONTENT_DIR.glob("*.md")):
         fm, body = parse_frontmatter(md_file.read_text(encoding="utf-8"))
@@ -364,87 +285,41 @@ def load_products(brands, taxonomy=None):
             v = fm.get(key, "")
             return v.strip() if isinstance(v, str) else ""
 
-        published = str(fm.get("published", "true")).strip().lower()
-        if published in ("false", "no", "0"):
+        if str(fm.get("published", "true")).strip().lower() in ("false", "no", "0"):
             continue
 
         name = s("name")
         if not name:
-            print(f"⚠️  {md_file.name}：缺少 name，略過", file=sys.stderr)
+            print(f"⚠️  products/{md_file.name}: missing name, skipped", file=sys.stderr)
             continue
 
-        # 分類是單一欄位「主分類/子分類」，在此拆開供頁面使用
-        taxonomy_value = s("taxonomy")
-        category, _, subcategory = taxonomy_value.partition("/")
-        if category not in CATEGORY_NAMES:
-            print(f"⚠️  {md_file.name}：分類「{taxonomy_value}」不在九大分類中，略過",
+        category = s("category")
+        if category not in CATEGORY_BY_SLUG:
+            print(f"⚠️  products/{md_file.name}: unknown category “{category}”, skipped",
                   file=sys.stderr)
             continue
-        # 子分類被更名或併走時，舊值會靜靜地在站上長出一個孤兒分頁，在此攔下
-        if taxonomy and (category, subcategory) not in taxonomy:
-            print(f"⚠️  {md_file.name}：子分類「{category}/{subcategory}」不在 "
-                  f"taxonomy.tsv 中，可能是更名後未更新", file=sys.stderr)
-
-        brand_slug = s("brand")
-        brand = brands.get(brand_slug, {}).get("name", "")
-        if brand_slug and not brand:
-            print(f"⚠️  {md_file.name}：找不到品牌「{brand_slug}」，"
-                  f"請確認 content/brands/ 內有對應資料", file=sys.stderr)
 
         specs = [d for d in fm.get("specs", []) or []
                  if isinstance(d, dict) and d.get("label")]
-
-        # 規格與價格一對一。有 variants 時，商品的價格區間由此推導，
-        # 不再另外維護上下限欄位——只有一份資料就不會對不起來。
-        # 後台的「有多種價格」開關關著時，款式欄位是藏起來的，店員看不到，
-        # 裡面殘留的舊資料就不能再影響網站上的價錢。
-        has_variants = str(fm.get("has_variants", "false")).strip().lower() \
-            in ("true", "yes", "1")
-        variants = [{"label": d["label"], "price": parse_price(d.get("price"))}
-                    for d in (fm.get("variants", []) or [] if has_variants else [])
-                    if isinstance(d, dict) and d.get("label")]
-        variant_prices = [v["price"] for v in variants if v["price"] is not None]
-        if variant_prices:
-            price, price_max = min(variant_prices), max(variant_prices)
-        else:
-            price = price_max = parse_price(fm.get("price"))
         images = [str(p).lstrip("/") for p in fm.get("images", []) or []
                   if isinstance(p, str) and p.strip()]
-
-        offering = [o for o in fm.get("offering", []) or [] if o in OFFERINGS] \
-            or ["門市洽詢"]
-        subsidy = [x for x in fm.get("subsidy", []) or [] if x in SUBSIDIES]
 
         products.append({
             "slug": md_file.stem,
             "name": name,
             "category": category,
-            "subcategory": subcategory,
-            # price 是數字（供排序與結構化資料），price_text 是顯示用的「NT$3,500」
-            "price": price,
-            "price_max": price_max,
-            "price_text": format_price(price, price_max),
-            "variants": variants,
-            # 法定標示（許可證字號、品名、持證藥商、製造廠與地址），整段原文照登。
-            # 非管制品（碗盤、保健食品等）留空，前台就不顯示該區塊。
-            "regulatory": str(fm.get("regulatory", "") or "").strip(),
-            "brand": brand,
-            "brand_slug": brand_slug if brand else "",
-            "offering": offering,
-            "rental_price": s("rental_price"),
-            # 只在「提供方式」含網購時才有意義，商品頁據此顯示蝦皮購買按鈕
-            "shopee_url": s("shopee_url"),
-            # 租賃改成獨立開關，不再混在提供方式裡
-            "rentable": str(fm.get("rentable", "false")).strip().lower()
-                        in ("true", "yes", "1"),
-            "subsidy": subsidy,
+            "category_name": CATEGORY_BY_SLUG[category]["name"],
+            "summary": s("summary") or plain_text(body, 150),
             "specs": specs,
+            "packaging": s("packaging"),
+            "moq": s("moq"),
             "images": images,
             "featured": str(fm.get("featured", "false")).strip().lower()
                         in ("true", "yes", "1"),
             "body": body,
             "url": f"/product/{quote(md_file.stem)}/",
         })
+    products.sort(key=lambda p: p["name"].lower())
     return products
 
 
@@ -452,14 +327,7 @@ TAIPEI = timezone(timedelta(hours=8))
 
 
 def git_dates(path):
-    """文章的 (建立日期, 最後更新日期)，台灣時間，由 git 紀錄算出。後台每次存檔都是一次提交，
-    所以不必讓店員填日期：第一次提交是建立日、最後一次提交是更新日。
-
-    還沒提交或有未提交的修改（本機編輯中）時，更新日算今天（沒提交過的話建立日也是今天）。
-    不在 git 裡、或 git 不能用時回傳 (None, None)。
-    CI 的 checkout 必須抓完整歷史（fetch-depth: 0；可搭配 filter: blob:none），
-    淺層 clone 會把舊檔案都算成最近一次提交的日期。
-    """
+    """(建立日, 最後更新日)，由 git 紀錄算出；沒有 git 時回傳 (None, None)。"""
     rel = str(path.relative_to(ROOT))
 
     def git(*args):
@@ -471,9 +339,7 @@ def git_dates(path):
 
     try:
         dirty = git("status", "--porcelain", "--", rel)
-        # 不加 --follow：追改名要比對舊檔內容，CI 的 blob:none clone 會為此逐一下載舊檔。
-        # 文章檔名（代碼）建立後不會變，用不到追改名
-        stamps = git("log", "--format=%ct", "--", rel)   # 新到舊
+        stamps = git("log", "--format=%ct", "--", rel)
     except (OSError, subprocess.CalledProcessError):
         return None, None
     today = datetime.now(TAIPEI).date()
@@ -483,42 +349,34 @@ def git_dates(path):
 
 
 def load_articles():
-    """已發布的文章，依建立日期新的在前（不依更新日期，改個錯字不會讓舊文章跳到最上面）。
-    同一天的依檔名排，順序才不會每次建置亂跳。"""
     articles = []
     if not ARTICLES_DIR.is_dir():
         return articles
     for md_file in sorted(ARTICLES_DIR.glob("*.md")):
         fm, body = parse_frontmatter(md_file.read_text(encoding="utf-8"))
-        published = str(fm.get("published", "true")).strip().lower()
-        if published in ("false", "no", "0"):
+        if str(fm.get("published", "true")).strip().lower() in ("false", "no", "0"):
             continue
         title = str(fm.get("title", "") or "").strip()
         if not title:
-            print(f"⚠️  articles/{md_file.name}：缺少 title，略過", file=sys.stderr)
+            print(f"⚠️  articles/{md_file.name}: missing title, skipped", file=sys.stderr)
             continue
         created, updated = git_dates(md_file)
         if created is None:
-            # git 不能用時退回檔名開頭的日期（後台新增的文章檔名是 YYYYMMDD-亂數）
             m = re.match(r"(\d{4})(\d{2})(\d{2})-", md_file.stem)
             created = updated = (date(int(m[1]), int(m[2]), int(m[3])) if m
                                  else datetime.now(TAIPEI).date())
         cover = str(fm.get("cover", "") or "").strip().lstrip("/")
-        # 沒寫摘要時取內文第一段（略過開頭的標題、圖片），不把整篇擠成一行
         first_para = next((b for b in re.split(r"\n\s*\n", body)
-                           if md_to_text(b) and not b.lstrip().startswith("#")), "")
+                           if plain_text(b) and not b.lstrip().startswith("#")), "")
         summary = (str(fm.get("summary", "") or "").strip()
-                   or md_to_text(first_para, 80))
-        related = [str(x).strip() for x in fm.get("related_products", []) or []
-                   if isinstance(x, str) and x.strip()]
+                   or plain_text(first_para, 120))
         articles.append({
             "slug": md_file.stem,
             "title": title,
-            "created": created,   # 建立日期：列表排序用
-            "updated": updated,   # 最後更新日期：頁面上顯示的日期
+            "created": created,
+            "updated": updated,
             "cover": cover,
             "summary": summary,
-            "related": related,   # 右欄「相關商品」，存商品代碼（檔名）
             "body": body,
             "url": f"/articles/{quote(md_file.stem)}/",
         })
@@ -527,197 +385,177 @@ def load_articles():
     return articles
 
 
-# ── 共用頁面外框（與 index.html 形象頁同一設計語彙） ──────────────
+# ── 分類圖示（線條圖，跟著品牌色） ─────────────────────────
 
-MAPS_URL = "https://maps.app.goo.gl/oTmmQYBDbMYAwQVXA"
-
-# 同一間店在別的平台上的檔案，供首頁 JSON-LD 的 sameAs 使用。
-# Google 商家用 CID 形式的正式網址（取自地圖網址裡的 ftid
-# 0x346e7422043970a5:0x7baa323c30ecc871，後半轉十進位），不用會過期的分享短網址
-GOOGLE_BUSINESS_URL = "https://maps.google.com/?cid=8910990046806198385"
-FACEBOOK_URL = ("https://www.facebook.com/p/"
-                "%E6%9D%B1%E5%85%89%E9%86%AB%E7%99%82%E5%99%A8%E6%9D%90-"
-                "100063838362289/")
-
-# 蝦皮連結片段：SHOPEE_ENABLED 為 False 時整段變空字串，版面自動收合
-SHOPEE_INFOBAR_LINK = (f"""
-        <a class="intro-infobar-shopee" href="{SHOPEE_SHOP_URL}" target="_blank" rel="noopener">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-          蝦皮<span class="intro-infobar-shopee-text"> 咚滋商城</span>
-        </a>""" if SHOPEE_ENABLED else "")
-
-SHOPEE_FOOTER_LINK = (f"""
-          <a href="{SHOPEE_SHOP_URL}" target="_blank" rel="noopener" aria-label="蝦皮商城" title="蝦皮商城：咚滋商城">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8.2 6.2C8.2 3.9 9.9 2 12 2s3.8 1.9 3.8 4.2"/><path d="M4.5 6.2h15l1 13.6a2.2 2.2 0 0 1-2.2 2.2H5.7a2.2 2.2 0 0 1-2.2-2.2z"/><path d="M14.6 10.9c-.5-.7-1.5-1.2-2.6-1.2-1.4 0-2.6.8-2.6 1.9 0 1.2 1.1 1.6 2.6 2 1.5.4 2.8.9 2.8 2.2 0 1.2-1.3 2-2.8 2-1.2 0-2.3-.5-2.8-1.3"/></svg>
-          </a>""" if SHOPEE_ENABLED else "")
+CAT_ICONS = {
+    "paper-cup": '<path d="M7 7h10l-1.2 12.2a2 2 0 0 1-2 1.8H10.2a2 2 0 0 1-2-1.8z"/><path d="M6 7h12"/><path d="M6.6 10.5h10.8"/>',
+    "paper-bowl": '<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M8 8c0-1.5 1-2 1-3.5"/><path d="M12 7.5c0-1.5 1-2 1-3.5"/>',
+    "paper-bag": '<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+    "paper-ashtray": '<ellipse cx="12" cy="13" rx="8" ry="5"/><path d="M8 13h5"/><circle cx="16" cy="12.5" r="1"/>',
+    "plastic-cup": '<path d="M7 9h10l-1 10.5a2 2 0 0 1-2 1.5h-4a2 2 0 0 1-2-1.5z"/><path d="M6 9h12"/><path d="M12 4v5"/><path d="M9 2.5 12 4l3-1.5"/>',
+    "plastic-fast-food-box": '<path d="M4 10h16v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 10 6 4h12l2 6"/><path d="M4 14h16"/>',
+    "trash-bag": '<path d="M7 8h10l1 12H6z"/><path d="M9 8V5l3-1 3 1v3"/><path d="M10 12v4"/><path d="M14 12v4"/>',
+}
 
 
-def nav_links():
-    # 導覽列：九大商品分類＋租賃專區（綠色強調，排在「其他」之後）；
-    # 關於我們由頁尾連結（聯絡資訊已由下方橘色資訊列常駐提供）
-    return ([("首頁", "/")]
-            + [(c, url_path(f"category/{c}/")) for c in CATEGORY_NAMES]
-            + [("租賃專區", "/rental/")])
+def cat_icon(slug, size=18):
+    path = CAT_ICONS.get(slug, CAT_ICONS["paper-cup"])
+    return (f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" '
+            f'stroke="currentColor" stroke-width="1.6" stroke-linecap="round" '
+            f'stroke-linejoin="round">{path}</svg>')
 
 
-# 主分類 → 有商品的子分類（依 taxonomy.tsv 順序），main() 載入商品後填入，
-# 供導覽列下拉選單與分類頁子分類區塊共用
-NAV_SUBS = {}
+def icon(name, size=14):
+    paths = {
+        "pin": '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+        "mail": '<path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><polyline points="22,6 12,13 2,6"/>',
+        "phone": '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 1.27h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.91A16 16 0 0 0 16 17l.91-.91a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 23.73 18z"/>',
+        "clock": '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+        "check": '<polyline points="20 6 9 17 4 12"/>',
+        "globe": '<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20z"/>',
+        "factory": '<path d="M3 21h18"/><path d="M4 21V10l5 3V10l5 3V7l6-3v17"/>',
+        "box": '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/>',
+    }
+    return (f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" '
+            f'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" '
+            f'stroke-linejoin="round">{paths.get(name, "")}</svg>')
 
 
-def compute_nav_subs(products):
-    have = {(p["category"], p["subcategory"]) for p in products
-            if p["subcategory"]}
-    subs = {c: [] for c in CATEGORY_NAMES}
-    path = ROOT / "scripts" / "data" / "taxonomy.tsv"
-    if not path.is_file():
-        return subs
-    for raw in path.read_text(encoding="utf-8").splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        cat, _, sub = line.partition("\t")
-        cat, sub = cat.strip(), sub.strip()
-        if cat in subs and (cat, sub) in have:
-            subs[cat].append(sub)
-    return subs
+# ── 共用頁面外框 ────────────────────────────────────────
+
+NAV = [
+    ("Home", "/"),
+    ("Products", "/products/"),
+    ("About", "/about/"),
+    ("Contact", "/contact/"),
+    ("Articles", "/articles/"),
+]
 
 
-def page_header(active_url=""):
+def nav_links(active_url=""):
     items = []
-    for t, u in nav_links():
-        classes = []
-        if u == "/rental/":
-            classes.append("nav-rental")
-        if u == active_url:
-            classes.append("active")
-        cls = f' class="{" ".join(classes)}"' if classes else ""
-        link = f'<a href="{u}"{cls}>{esc(t)}</a>'
-        subs = NAV_SUBS.get(t, [])
-        if subs:
-            drop = "".join(f'<a href="{u}{quote(s)}/">{esc(s)}</a>'
-                           for s in subs)
+    for label, url in NAV:
+        cls = ' class="active"' if url == active_url else ""
+        link = f'<a href="{url}"{cls}>{esc(label)}</a>'
+        if label == "Products":
+            drop = "".join(f'<a href="/category/{c["slug"]}/">{esc(c["name"])}</a>'
+                           for c in CATEGORIES)
             items.append('<div class="intro-nav-item">'
                          f'{link}<div class="intro-nav-drop">{drop}</div></div>')
         else:
             items.append(f'<div class="intro-nav-item">{link}</div>')
-    desktop = "\n        ".join(items)
-    # 行動版：導覽列的電話按鈕在 900px 以下會隱藏，因此補一個撥號項目。
-    # 手機版頁尾不顯示文字連結，文章專區改放在選單最後
+    return "\n        ".join(items)
+
+
+def page_header(active_url=""):
+    email = SETTINGS.get("email", "")
+    phone = SETTINGS.get("phone", "")
+    email_html = ""
+    if email:
+        email_html = (f'<a href="mailto:{esc(email)}">{icon("mail", 13)} {esc(email)}</a>')
+    phone_html = ""
+    if phone:
+        tel = re.sub(r"[^\d+]", "", phone)
+        phone_html = (f'<a href="tel:{esc(tel)}">{icon("phone", 13)} {esc(phone)}</a>')
+
     mobile = "\n    ".join(
-        '<a href="{u}"{cls} onclick="closeMobileNav()">{t}</a>'.format(
-            u=u, t=esc(t),
-            cls=(' class="mob-home"' if u == "/"
-                 else ' class="nav-rental"' if u == "/rental/" else ""))
-        for t, u in nav_links() + [(ARTICLES_TITLE, "/articles/")])
+        f'<a href="{url}" onclick="closeMobileNav()">{esc(label)}</a>'
+        for label, url in NAV + [(c["name"], f'/category/{c["slug"]}/') for c in CATEGORIES])
+
     return f"""  <header class="intro-header">
     <div class="intro-header-inner">
-      <a href="/" class="intro-logo" aria-label="{SITE_NAME_FULL} 首頁">
-        <img src="/{LOGO}" alt="{SITE_NAME_FULL}" width="40" height="40">
-        <div class="intro-logo-name">{SITE_NAME_FULL}</div>
+      <a href="/" class="intro-logo" aria-label="{esc(SETTINGS['short_name'])} — home">
+        <img src="/{LOGO}" alt="{esc(SETTINGS['short_name'])}" width="40" height="40">
+        <div>
+          <div class="intro-logo-name">{esc(SETTINGS['short_name'])}</div>
+          <div class="intro-logo-sub">{esc(SETTINGS['tagline'])}</div>
+        </div>
       </a>
-      <nav class="intro-nav" aria-label="主要導覽">
-        {desktop}
+      <nav class="intro-nav" aria-label="Main navigation">
+        {nav_links(active_url)}
       </nav>
-      <button class="intro-hamburger" id="hamburger" aria-label="開啟選單" aria-expanded="false">
+      <button class="intro-hamburger" id="hamburger" aria-label="Open menu" aria-expanded="false">
         <span></span><span></span><span></span>
       </button>
     </div>
     <div class="intro-infobar">
       <div class="intro-infobar-inner">
-        <a class="intro-infobar-loc" href="{MAPS_URL}" target="_blank" rel="noopener">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          崇德路677號<span class="intro-infobar-addr">（台南市立醫院對面）</span>
+        <a class="intro-infobar-loc" href="/contact/">{icon("pin", 13)}
+          Quanzhou, Fujian, China
         </a>
-        <a class="intro-infobar-tel" href="tel:{PHONE_TEL}">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 1.27h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.91A16 16 0 0 0 16 17l.91-.91a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 23.73 18z"/></svg>
-          {PHONE_DISPLAY}
-        </a>
-        <a class="intro-infobar-line" href="https://line.me/ti/p/~{PHONE_TEL}" target="_blank" rel="noopener">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-          LINE<span class="intro-infobar-line-text"> {PHONE_TEL}</span>
-        </a>
-{SHOPEE_INFOBAR_LINK}
-        <span class="intro-infobar-hours"><strong>營業 9:30–21:30（週日 10:00–17:00）</strong></span>
+        {phone_html}
+        {email_html}
+        <span class="intro-infobar-hours"><strong>OEM / ODM · Global export</strong></span>
       </div>
     </div>
   </header>
 
-  <nav class="intro-nav-mobile" id="mobile-nav" aria-label="行動版導覽">
+  <nav class="intro-nav-mobile" id="mobile-nav" aria-label="Mobile navigation">
     {mobile}
   </nav>
 """
 
 
-PAGE_FOOTER = f"""  <footer class="intro-footer">
+def page_footer():
+    year = datetime.now(TAIPEI).year
+    email = SETTINGS.get("email", "")
+    phone = SETTINGS.get("phone", "")
+    contact_rows = []
+    if SETTINGS.get("company_address"):
+        contact_rows.append(
+            f'<li>{icon("pin", 13)}<span>{esc(SETTINGS["company_address"])}</span></li>')
+    if SETTINGS.get("factory_address"):
+        contact_rows.append(
+            f'<li>{icon("factory", 13)}<span>{esc(SETTINGS["factory_address"])}</span></li>')
+    if email:
+        contact_rows.append(
+            f'<li>{icon("mail", 13)}<a href="mailto:{esc(email)}">{esc(email)}</a></li>')
+    if phone:
+        tel = re.sub(r"[^\d+]", "", phone)
+        contact_rows.append(
+            f'<li>{icon("phone", 13)}<a href="tel:{esc(tel)}">{esc(phone)}</a></li>')
+
+    product_links = "".join(
+        f'<li><a href="/category/{c["slug"]}/">{esc(c["name"])}</a></li>'
+        for c in CATEGORIES)
+    contact_html = "".join(contact_rows)
+
+    return f"""  <footer class="intro-footer">
     <div class="intro-footer-inner">
       <div class="intro-footer-col intro-footer-brand-col">
         <div class="intro-footer-brand">
-          <img src="/{LOGO}" alt="{SITE_NAME_FULL}" loading="lazy" width="36" height="36">
-          <span class="intro-footer-brand-name">{SITE_NAME_FULL}</span>
+          <img src="/{LOGO}" alt="{esc(SETTINGS['short_name'])}" loading="lazy" width="36" height="36">
+          <span class="intro-footer-brand-name">{esc(SETTINGS['short_name'])}</span>
         </div>
-        <div class="intro-footer-social" aria-label="社群與購物連結">
-          <a href="https://line.me/ti/p/~{PHONE_TEL}" target="_blank" rel="noopener" aria-label="LINE" title="LINE：{PHONE_TEL}">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/></svg>
-          </a>
-{SHOPEE_FOOTER_LINK}
-          <a class="intro-footer-social-desktop" href="{FACEBOOK_URL}" target="_blank" rel="noopener" aria-label="Facebook" title="Facebook：{SITE_NAME}">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
-          </a>
-          <a class="intro-footer-social-desktop" href="mailto:t2907244@seed.net.tw" aria-label="電子信箱" title="電子信箱：t2907244@seed.net.tw">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-          </a>
-          <a class="intro-footer-social-mobile" href="tel:{PHONE_TEL}" aria-label="電話 {PHONE_DISPLAY}" title="電話：{PHONE_DISPLAY}">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 1.27h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.91A16 16 0 0 0 16 17l.91-.91a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 23.73 18z"/></svg>
-          </a>
-          <a class="intro-footer-social-mobile" href="{MAPS_URL}" target="_blank" rel="noopener" aria-label="門市位置" title="701 台南市東區崇德路 677 &amp; 679 號（台南市立醫院對面）">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          </a>
-        </div>
+        <p class="intro-footer-about-text">
+          {esc(COMPANY_NAME)} — disposable tableware and catering packaging,
+          produced in our own factories and exported worldwide.
+        </p>
       </div>
       <div class="intro-footer-col">
-        <h4 class="intro-footer-contact-h4">聯絡資訊</h4>
-        <div class="intro-footer-contact-row">
-        <ul>
-          <li class="intro-footer-phone-li">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 1.27h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.91A16 16 0 0 0 16 17l.91-.91a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 23.73 18z"/></svg>
-            <a href="tel:{PHONE_TEL}">{PHONE_DISPLAY}</a>
-          </li>
-          <li>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-            <span>週一–週六 9:30–21:30</span>
-          </li>
-          <li>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="visibility:hidden"><circle cx="12" cy="12" r="10"/></svg>
-            <span>週日 10:00–17:00</span>
-          </li>
-        </ul>
-        </div>
+        <h4>Products</h4>
+        <ul>{product_links}</ul>
       </div>
-      <div class="intro-footer-col intro-footer-links-col">
-        <h4>更多資訊</h4>
+      <div class="intro-footer-col">
+        <h4>Company</h4>
         <ul>
-          <li><a href="/subsidy/">長照輔具補助試算</a></li>
-          <li><a href="/articles/">{ARTICLES_TITLE}</a></li>
-          <li><a href="/about/">關於我們</a></li>
+          <li><a href="/about/">About us</a></li>
+          <li><a href="/contact/">Contact</a></li>
+          <li><a href="/articles/">Articles</a></li>
         </ul>
       </div>
-      <div class="intro-footer-col intro-footer-map-col">
-        <div class="intro-footer-map">
-          <iframe
-            src="https://maps.google.com/maps?q=%E6%9D%B1%E5%85%89%E5%84%80%E5%99%A8%E6%9C%89%E9%99%90%E5%85%AC%E5%8F%B8&t=&z=16&ie=UTF8&iwloc=&output=embed"
-            title="{SITE_NAME}門市位置地圖"
-            loading="lazy"
-            referrerpolicy="no-referrer-when-downgrade"></iframe>
-        </div>
+      <div class="intro-footer-col">
+        <h4>Contact</h4>
+        <ul>{contact_html}</ul>
       </div>
     </div>
     <div class="intro-footer-bottom">
-      <span>© 台南東光醫療器材醫療輔具租賃. All Rights Reserved.</span>
-      <a class="intro-footer-staff" href="/admin/" rel="nofollow">員工登入</a>
+      <span>© {year} {esc(COMPANY_NAME)}. All rights reserved.</span>
+      <a class="intro-footer-staff" href="/admin/" rel="nofollow">Staff login</a>
     </div>
   </footer>
 """
+
 
 NAV_JS = """  <script>
     var hamburger = document.getElementById('hamburger');
@@ -737,7 +575,7 @@ NAV_JS = """  <script>
       if (e.target === mobileNav) closeMobileNav();
     });
 
-    /* 向下捲動收起頁首、向上捲動顯示 */
+    /* Hide the header when scrolling down, show it when scrolling up */
     var siteHeader = document.querySelector('.intro-header');
     var lastScrollY = window.scrollY;
     window.addEventListener('scroll', function () {
@@ -754,64 +592,28 @@ NAV_JS = """  <script>
 """
 
 
-# 輔具補助問答懸浮球：程式在 RAG 專案的 widget/ 打包後複製到 assets/js/rag-widget.js，
-# 後端是 Render 上的問答服務。版本號用內容雜湊，換新版時訪客不會拿到舊快取
-RAG_WIDGET_TAG = (
-    '  <script src="/assets/js/rag-widget.js?v='
-    + _content_hash(["assets/js/rag-widget.js"])
-    + '" data-api="https://tainan-aid-rag.onrender.com" defer></script>\n'
-)
-
-
-GA_EVENTS_JS = """  <script>
-    // GA4 的加強型評估會自動記錄外部連結點擊，但 tel: 不算外部連結、不會被
-    // 記錄——而撥電話正是本站最主要的成交動作，所以在這裡自己送。
-    (function () {
-      var PATTERNS = [
-        [/^tel:/i, 'phone_call'],
-        [/(line\\.me|lin\\.ee)/i, 'line_click'],
-        [/shopee\\./i, 'shopee_click'],
-        [/(maps\\.app\\.goo\\.gl|google\\.[a-z.]+\\/maps)/i, 'map_click']
-      ];
-      var h1 = document.querySelector('h1');
-      var pageName = (h1 ? h1.textContent : document.title).trim();
-      document.addEventListener('click', function (e) {
-        var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
-        if (!a || typeof gtag !== 'function') return;
-        var href = a.getAttribute('href') || '';
-        for (var i = 0; i < PATTERNS.length; i++) {
-          if (PATTERNS[i][0].test(href)) {
-            gtag('event', PATTERNS[i][1], { page_name: pageName });
-            return;
-          }
-        }
-      }, { passive: true });
-    })();
-  </script>
-"""
-
-
-def render_page(*, title, description, path, og_type, og_image, jsonld,
-                main_html, extra_js="", active_url="", extra_head=""):
-    """組出完整 HTML 頁面。path 為不含開頭斜線的網站路徑（用於 canonical）。"""
+def render_page(*, title, description, path, main_html, active_url="",
+                og_type="website", og_image=None, jsonld=None, extra_head="",
+                extra_js="", noindex=False):
     canonical = BASE_URL + url_path(path)
+    og_image = og_image or f"{BASE_URL}/{LOGO}"
+    robots = ('\n  <meta name="robots" content="noindex">' if noindex else "")
     jsonld_tag = ""
     if jsonld:
-        jsonld_tag = ('<script type="application/ld+json">\n'
+        jsonld_tag = ('  <script type="application/ld+json">\n'
                       + json.dumps(jsonld, ensure_ascii=False, indent=2)
-                      + "\n  </script>")
+                      + "\n  </script>\n")
     return f"""<!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-{GA_TAG}
   <title>{esc(title)}</title>
   <meta name="description" content="{esc(description)}">
-  <link rel="canonical" href="{canonical}">{extra_head}
+  <link rel="canonical" href="{canonical}">{robots}{extra_head}
 
   <meta property="og:type" content="{og_type}">
-  <meta property="og:site_name" content="台南東光儀器有限公司">
+  <meta property="og:site_name" content="{esc(COMPANY_NAME)}">
   <meta property="og:title" content="{esc(title)}">
   <meta property="og:description" content="{esc(description)}">
   <meta property="og:image" content="{og_image}">
@@ -821,10 +623,9 @@ def render_page(*, title, description, path, og_type, og_image, jsonld,
   <link rel="icon" type="image/png" sizes="96x96" href="/icon-96.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  {jsonld_tag}
-  <link rel="preconnect" href="https://fonts.googleapis.com">
+{jsonld_tag}  <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/css/design-system.css?v={CSS_VERSION}">
   <link rel="stylesheet" href="/assets/css/intro.css?v={CSS_VERSION}">
   <link rel="stylesheet" href="/assets/css/catalog.css?v={CSS_VERSION}">
@@ -836,1333 +637,647 @@ def render_page(*, title, description, path, og_type, og_image, jsonld,
 {main_html}
   </main>
 
-{PAGE_FOOTER}
-{NAV_JS}{GA_EVENTS_JS}{extra_js}{RAG_WIDGET_TAG}</body>
+{page_footer()}
+{NAV_JS}{extra_js}</body>
 </html>
 """
 
 
-# ── 片段：麵包屑、商品卡片 ─────────────────────────────────
+# ── 共用片段 ────────────────────────────────────────────
 
 def breadcrumb(items):
-    """items: [(text, url|None)]，最後一項為目前頁。"""
     parts = []
     for i, (text, url) in enumerate(items):
         if i:
-            parts.append('<span class="cat-bc-sep">›</span>')
+            parts.append('<span class="cat-bc-sep">/</span>')
         if url:
             parts.append(f'<a href="{url}">{esc(text)}</a>')
         else:
             parts.append(f'<span class="cat-bc-current">{esc(text)}</span>')
-    return ('<nav class="cat-breadcrumb" aria-label="麵包屑">'
-            + "".join(parts) + "</nav>")
-
-
-def breadcrumb_jsonld(items):
-    return {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-            {
-                "@type": "ListItem",
-                "position": i + 1,
-                "name": text,
-                **({"item": BASE_URL + url} if url else {}),
-            }
-            for i, (text, url) in enumerate(items)
-        ],
-    }
-
-
-def cover_of(product):
-    return product["images"][0] if product["images"] else PLACEHOLDER
-
-
-def parse_price(raw):
-    """把 frontmatter 的售價轉成整數。
-
-    後台現在填純數字，但舊資料是「NT$3,500」這種字串，兩種都要吃得下。
-    取不到數字回傳 None（網站顯示「歡迎洽詢」）。
-    """
-    if raw is None or raw == "":
-        return None
-    if isinstance(raw, (int, float)):
-        return int(raw)
-    digits = re.sub(r"[^\d]", "", str(raw))
-    return int(digits) if digits else None
-
-
-def format_price(value, value_max=None):
-    """數字轉成網站上顯示的樣子；幣別固定台幣，由這裡統一加上。
-
-    多規格商品（不同尺寸／型號不同價）傳入 value_max 即顯示為區間，
-    上限沒填或不大於下限時退回單一價格。
-    """
-    if value is None:
-        return ""
-    if value_max is not None and value_max > value:
-        return f"NT${value:,}～{value_max:,}"
-    return f"NT${value:,}"
-
-
-def price_html(product, big=False):
-    cls = "cat-product-price" if big else "cat-card-price"
-    if product["price_text"]:
-        return f'<div class="{cls}">{esc(product["price_text"])}</div>'
-    return f'<div class="{cls} cat-price-ask">歡迎洽詢</div>'
-
-
-def badge_spans(product):
-    """租賃／補助等關鍵標記，同列同尺寸，僅「可租賃」以實心橘突出。"""
-    marks = []
-    if product["rentable"]:
-        marks.append('<span class="cat-badge cat-badge-rent">可租賃</span>')
-    # 蝦皮關閉時站上沒有任何可下單的去處，再標「線上可購」等於誤導
-    if SHOPEE_ENABLED and "線上選購" in product["offering"]:
-        marks.append('<span class="cat-badge cat-badge-online">線上可購</span>')
-    if product["subsidy"]:
-        marks.append('<span class="cat-badge cat-badge-subsidy">可申請補助</span>')
-    return marks
+    return f'  <nav class="cat-breadcrumb" aria-label="Breadcrumb">{"".join(parts)}</nav>'
 
 
 def thumb_path(img_path):
-    """卡片縮圖（480px WebP，見 scripts/make_thumbs.py）。
-    縮圖還沒產生時回傳 None，product_card() 會退回原圖。"""
     name = Path(img_path).stem + ".webp"
     return f"/assets/thumbs/{name}" if (ROOT / "assets" / "thumbs" / name).is_file() else None
 
 
 def product_card(product):
-    pills = badge_spans(product)
-    badges = f'<div class="cat-tags">{"".join(pills)}</div>' if pills else ""
-    brand = (f'<div class="cat-card-brand">{esc(product["brand"])}</div>'
-             if product["brand"] else "")
-    cover = cover_of(product)
-    # 卡片只有 240px 寬，原圖卻是 800～1024px。支援 WebP 的瀏覽器抓 480px 縮圖，
-    # 不支援的退回原圖——不會破圖，也不用再多產一套 JPEG
+    cover = product["images"][0] if product["images"] else PLACEHOLDER
     thumb = thumb_path(cover)
     img = (f'<img src="{url_path(cover)}" alt="{esc(product["name"])}" '
            f'loading="lazy" decoding="async" width="400" height="300">')
     photo = (f'<picture><source srcset="{thumb}" type="image/webp">{img}</picture>'
              if thumb else img)
     return f"""<a class="cat-card" href="{product['url']}">
-  <div class="cat-card-photo">
-    {photo}
-  </div>
+  <div class="cat-card-photo">{photo}</div>
   <div class="cat-card-body">
     <h3>{esc(product['name'])}</h3>
-    {brand}
-    {badges}
-    {price_html(product)}
+    <div class="cat-card-brand">{esc(product['category_name'])}</div>
+    <div class="cat-card-price">{esc(product['moq'] or 'Quoted to order')}</div>
   </div>
 </a>"""
 
 
-# ── 各頁面產生 ──────────────────────────────────────────
-
-CATALOG_SEARCH_JS = """  <script>
-    (function () {
-      var input = document.getElementById('cat-search-input');
-      if (!input) return;
-      var browse = document.getElementById('cat-browse');
-      var extras = document.querySelectorAll('.search-hide');
-      var resultsWrap = document.getElementById('cat-search-results');
-      var grid = document.getElementById('cat-results-grid');
-      var empty = document.getElementById('cat-no-results');
-      var index = null;
-
-      function esc(s) {
-        return String(s).replace(/[&<>"']/g, function (c) {
-          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-        });
-      }
-
-      function card(p) {
-        var badges = '';
-        if (p.rentable) {
-          badges += '<span class="cat-badge cat-badge-rent">可租賃</span>';
-        }
-        if (SHOPEE_ENABLED && (p.offering || []).indexOf('線上選購') !== -1) {
-          badges += '<span class="cat-badge cat-badge-online">線上可購</span>';
-        }
-        if ((p.subsidy || []).length) {
-          badges += '<span class="cat-badge cat-badge-subsidy">可申請補助</span>';
-        }
-        return '<a class="cat-card" href="' + esc(p.url) + '">'
-          + '<div class="cat-card-photo"><img src="' + esc(p.image) + '" alt="' + esc(p.name) + '" loading="lazy" width="400" height="300"></div>'
-          + '<div class="cat-card-body"><h3>' + esc(p.name) + '</h3>'
-          + (p.brand ? '<div class="cat-card-brand">' + esc(p.brand) + '</div>' : '')
-          + (badges ? '<div class="cat-tags">' + badges + '</div>' : '')
-          + (p.price_text ? '<div class="cat-card-price">' + esc(p.price_text) + '</div>'
-                     : '<div class="cat-card-price cat-price-ask">歡迎洽詢</div>')
-          + '</div></a>';
-      }
-
-      function run() {
-        var q = input.value.trim().toLowerCase();
-        if (!q) {
-          resultsWrap.hidden = true;
-          browse.hidden = false;
-          extras.forEach(function (el) { el.hidden = false; });
-          return;
-        }
-        if (!index) return;
-        var hits = index.filter(function (p) {
-          var hay = [p.name, p.brand, p.category, p.subcategory].join(' ').toLowerCase();
-          return q.split(/\\s+/).every(function (w) { return hay.indexOf(w) !== -1; });
-        });
-        grid.innerHTML = hits.map(card).join('');
-        empty.hidden = hits.length > 0;
-        grid.hidden = hits.length === 0;
-        resultsWrap.hidden = false;
-        browse.hidden = true;
-        extras.forEach(function (el) { el.hidden = true; });
-        reportSearch(q, hits.length);
-      }
-
-      // 搜尋是純前端的，GA4 內建的站內搜尋追蹤（看網址參數）抓不到，得自己送。
-      // run() 每敲一個字就跑一次，等停手再送，否則「輪椅」會拆成兩三筆。
-      // results_count 為 0 的關鍵字最有價值：那是客人想買而店裡沒有的東西。
-      var searchTimer;
-      function reportSearch(term, count) {
-        clearTimeout(searchTimer);
-        searchTimer = setTimeout(function () {
-          if (typeof gtag === 'function') {
-            gtag('event', 'search', { search_term: term, results_count: count });
-          }
-        }, 1200);
-      }
-
-      input.addEventListener('input', function () {
-        if (index) { run(); return; }
-        fetch('/catalog/search-index.json')
-          .then(function (r) { return r.json(); })
-          .then(function (d) { index = d.products || []; run(); })
-          .catch(function () {});
-      });
-    })();
-  </script>
-""".replace("SHOPEE_ENABLED", "true" if SHOPEE_ENABLED else "false")
-# ↑ 這段是普通字串不是 f-string（內含大量 JS 大括號），故以字面替換注入開關值
+def category_card(cat, count=0):
+    count_html = (f'<span class="intro-cat-count">{count}</span>' if count else "")
+    return f"""<a class="intro-cat-card" href="/category/{cat['slug']}/">
+  <h3><span class="intro-cat-ic-sm">{cat_icon(cat['slug'])}</span>{esc(cat['name'])}{count_html}</h3>
+  <p>{esc(cat['description'])}</p>
+  <span class="intro-cat-chip-more">View range →</span>
+</a>"""
 
 
-# 目前未使用：首頁聯絡資訊區塊已移除（資訊整合至頁尾）。
-# 若要復原，把 {HOME_CONTACT_HTML} 插回 build_home_page 的頁面組裝字串即可。
-HOME_CONTACT_HTML = f"""    <section class="intro-section home-screen3" id="contact">
-      <div class="intro-container">
-        <div class="intro-heading">
-          <h2>歡迎來電或親自到訪</h2>
-          <p>位於台南市立醫院對面，交通便利，歡迎您攜帶家人前來了解適合的器材方案</p>
-        </div>
-        <div class="intro-contact-grid">
-
-          <div class="intro-contact-cards">
-
-            <a href="tel:{PHONE_TEL}" class="intro-cc-card intro-cc-card-link">
-              <div class="intro-cc-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 1.27h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.91A16 16 0 0 0 16 17l.91-.91a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 23.73 18z"/></svg>
-              </div>
-              <div class="intro-cc-body">
-                <h4>洽詢電話</h4>
-                <p class="intro-cc-main">{PHONE_DISPLAY}</p>
-              </div>
-            </a>
-
-            <div class="intro-cc-card intro-cc-hours">
-              <div class="intro-cc-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-              </div>
-              <div class="intro-cc-body">
-                <h4>營業時間</h4>
-                <div class="intro-hours-rows">
-                  <div class="intro-hours-row">
-                    <span class="intro-hours-day">週一 – 週六</span>
-                    <span class="intro-hours-time">9:30 – 21:30</span>
-                  </div>
-                  <div class="intro-hours-row">
-                    <span class="intro-hours-day">週日</span>
-                    <span class="intro-hours-time">10:00 – 17:00</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <a href="https://line.me/ti/p/~{PHONE_TEL}" target="_blank" rel="noopener" class="intro-cc-card intro-cc-card-link">
-              <div class="intro-cc-icon intro-cc-icon-line">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M22 10.2C22 5.4 17.5 1.5 12 1.5S2 5.4 2 10.2c0 4.3 3.8 8 9.1 8.6.4.1.9.3 1 .6.1.3.1.7 0 1l-.2.9c-.1.3-.3 1.3 1.1.7 1.4-.6 7.6-4.5 10.4-7.6 1.9-2.1 2.6-4.2 2.6-4.2z"/></svg>
-              </div>
-              <div class="intro-cc-body">
-                <h4>LINE</h4>
-                <p class="intro-cc-main">ID: {PHONE_TEL}</p>
-              </div>
-            </a>
-
-            <a href="https://shopee.tw/shop/8642264" target="_blank" rel="noopener" class="intro-cc-card intro-cc-card-link">
-              <div class="intro-cc-icon intro-cc-icon-shopee">
-                <img src="/assets/images/shopee-icon.png" alt="" width="22" height="22" style="object-fit:contain;">
-              </div>
-              <div class="intro-cc-body">
-                <h4>蝦皮商城</h4>
-                <p class="intro-cc-main">咚滋商城</p>
-              </div>
-            </a>
-
-            <a href="{FACEBOOK_URL}" target="_blank" rel="noopener" class="intro-cc-card intro-cc-card-link">
-              <div class="intro-cc-icon intro-cc-icon-fb">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
-              </div>
-              <div class="intro-cc-body">
-                <h4>Facebook</h4>
-                <p class="intro-cc-main">{SITE_NAME}</p>
-              </div>
-            </a>
-
-            <a href="mailto:t2907244@seed.net.tw" class="intro-cc-card intro-cc-card-link">
-              <div class="intro-cc-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-              </div>
-              <div class="intro-cc-body">
-                <h4>電子信箱</h4>
-                <p class="intro-cc-main">t2907244@seed.net.tw</p>
-              </div>
-            </a>
-
-          </div>
-
-          <div class="intro-contact-right">
-            <a href="{MAPS_URL}" target="_blank" rel="noopener" class="intro-map-address intro-map-address-link">
-              <div class="intro-cc-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-              </div>
-              <div>
-                <h4>地址</h4>
-                <p>701 台南市東區崇德路 677 &amp; 679 號</p>
-                <span class="intro-cc-landmark">📍 台南市立醫院對面</span>
-              </div>
-            </a>
-            <div class="intro-map">
-              <iframe
-                src="https://maps.google.com/maps?q=%E6%9D%B1%E5%85%89%E5%84%80%E5%99%A8%E6%9C%89%E9%99%90%E5%85%AC%E5%8F%B8&t=&z=17&ie=UTF8&iwloc=&output=embed"
-                title="東光醫療器材地址地圖"
-                loading="lazy"
-                referrerpolicy="no-referrer-when-downgrade"
-                allowfullscreen>
-              </iframe>
-            </div>
-          </div>
-
-        </div>
-      </div>
-    </section>
-"""
-
-HOME_JSONLD_STORE = {
-    "@type": "MedicalSupplyStore",
-    "name": "台南東光儀器有限公司",
-    "alternateName": SITE_NAME,
-    "url": BASE_URL + "/",
-    "logo": f"{BASE_URL}/{LOGO}",
-    "image": f"{BASE_URL}/{LOGO}",
-    "description": "東光醫療器材醫療輔具租賃，秉持認真、負責、專業的態度超過二十年",
-    "address": {
-        "@type": "PostalAddress",
-        "streetAddress": "崇德路677號",
-        "addressLocality": "東區",
-        "addressRegion": "台南市",
-        "postalCode": "701",
-        "addressCountry": "TW",
-    },
-    "telephone": "+886-6-290-7244",
-    "email": "t2907244@seed.net.tw",
-    # 服務範圍、座標與地圖：讓搜尋引擎與 AI 把這個網站和實體店綁成同一個對象
-    "areaServed": {"@type": "City", "name": "台南市"},
-    "geo": {
-        "@type": "GeoCoordinates",
-        "latitude": 22.968946,
-        "longitude": 120.2275862,
-    },
-    "hasMap": MAPS_URL,
-    # sameAs：同一間店在別的平台上的檔案。缺這個的話，網站與 Google 商家
-    # 檔案、FB 粉專會被當成三個互不相干的東西
-    "sameAs": [
-        GOOGLE_BUSINESS_URL,
-        FACEBOOK_URL,
-    ],
-    "openingHoursSpecification": [
-        {
-            "@type": "OpeningHoursSpecification",
-            "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday",
-                          "Friday", "Saturday"],
-            "opens": "09:30",
-            "closes": "21:30",
-        },
-        {
-            "@type": "OpeningHoursSpecification",
-            "dayOfWeek": "Sunday",
-            "opens": "10:00",
-            "closes": "17:00",
-        },
-    ],
-}
+def section_heading(label, title, text=""):
+    p = f"<p>{esc(text)}</p>" if text else ""
+    return (f'  <div class="intro-heading">\n'
+            f'    <span class="intro-heading-label">{esc(label)}</span>\n'
+            f'    <h2>{esc(title)}</h2>\n{p and "    " + p}\n'
+            f'  </div>')
 
 
-FEATURED_FALLBACK_COUNT = 8
-
-# 首頁手機版每個分類先出幾項（其餘走「查看全部」進分類頁）。
-# 照護耗材有 63 項，全塞進首頁只是讓頁面變重，滑不完也沒人滑。
-HOME_CAT_PREVIEW = 12
-
-CAROUSEL_JS ="""  <script>
-    (function () {
-      document.querySelectorAll('.carousel-wrap').forEach(function (wrap) {
-        var track = wrap.querySelector('.home-carousel');
-        var prev = wrap.querySelector('.car-prev');
-        var next = wrap.querySelector('.car-next');
-        if (!track || !prev || !next) return;
-        if (track.scrollWidth <= track.clientWidth + 4) {
-          prev.style.display = 'none';
-          next.style.display = 'none';
-          return;
-        }
-        function step() {
-          var card = track.querySelector('.cat-card');
-          return (card ? card.offsetWidth + 14 : 254) * 2;
-        }
-        prev.addEventListener('click', function () {
-          track.scrollBy({ left: -step(), behavior: 'smooth' });
-        });
-        next.addEventListener('click', function () {
-          track.scrollBy({ left: step(), behavior: 'smooth' });
-        });
-      });
-    })();
-  </script>
-"""
-
-def pick_featured(products):
-    """frontmatter featured: true 的商品；不足時以「可租賃且有標價」遞補。
-
-    首頁輪播只放有圖的商品——擺一整排 placeholder 沒有意義，
-    標了 featured 但還沒補圖的商品會自動略過，補上圖之後就會回到輪播。
-    """
-    feats = [p for p in products if p["featured"] and p["images"]]
-    if len(feats) < FEATURED_FALLBACK_COUNT:
-        # 多層備援：可租賃且有標價 → 有標價 → 只要有圖。
-        # 資料尚在補建時（如 rentable 全空）輪播才不會整個開天窗。
-        with_img = [p for p in products if p not in feats and p["images"]]
-        # 優先序：可租賃且有標價 → 有標價 → 只要有圖。三層相接後去重，
-        # 而不是取第一個非空的清單——否則高優先層只有一兩項時輪播會塌掉。
-        seen, pool = set(), []
-        for p in ([p for p in with_img if p["rentable"] and p["price"]]
-                  + [p for p in with_img if p["price"]]
-                  + with_img):
-            if p["slug"] not in seen:
-                seen.add(p["slug"])
-                pool.append(p)
-        # 依主分類輪流取，避免整排都是同一類商品——照檔名順序直接取前 N 筆
-        # 會讓輪播全是 bedcare-*，首頁看起來像只賣臥床用品。
-        buckets = {}
-        for p in pool:
-            buckets.setdefault(p["category"], []).append(p)
-        order = [c for c in CATEGORY_NAMES if c in buckets]
-        need = FEATURED_FALLBACK_COUNT - len(feats)
-        while need > 0 and order:
-            for cat in list(order):
-                if not buckets[cat]:
-                    order.remove(cat)
-                    continue
-                feats.append(buckets[cat].pop(0))
-                need -= 1
-                if need == 0:
-                    break
-    return feats
+def quote_button(label="Request a quote", href="/contact/", primary=True):
+    cls = "btn-hero-primary" if primary else "btn-hero-outline"
+    return f'<a class="{cls}" href="{href}">{esc(label)}</a>'
 
 
-CAT_ICONS = {
-    "行動輔具": '<circle cx="7" cy="17" r="4"/><circle cx="17" cy="19" r="2"/><path d="M7 13V5h2l5 6h3l2 4"/>',
-    "臥床照護": '<path d="M2 17V7"/><path d="M2 13h20v4"/><path d="M2 11h7a3 3 0 0 1 3 3"/><circle cx="6" cy="9" r="1.6"/>',
-    "衛浴與居家安全": '<path d="M4 12h16v2a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6z"/><path d="M6 12V6a3 3 0 0 1 6 0"/><path d="M15 8l1.5-1.5M17 11l2-.5M16 5l.5-2"/>',
-    "呼吸照護": '<path d="M9 4v8a4 4 0 0 1-8 0"/><path d="M15 4v8a4 4 0 0 0 8 0"/><path d="M12 3v12"/><circle cx="12" cy="18" r="2.4"/>',
-    "健康量測": '<path d="M3 12h4l2-6 4 12 2-6h6"/>',
-    "復健理療": '<path d="M6 3v18M18 3v18"/><path d="M6 8h12M6 16h12"/>',
-    "照護耗材": '<path d="M4 8l8-5 8 5v8l-8 5-8-5z"/><path d="M4 8l8 5 8-5M12 13v8"/>',
-    "營養保健": '<rect x="7" y="8" width="10" height="13" rx="3"/><path d="M9 8V5h6v3M9 13h6"/>',
-    "其他": '<circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/>',
-}
-
-
-def cat_icon_sm(name):
-    """分類名稱左側的小圖示。"""
-    path = CAT_ICONS.get(name, "")
-    return (f'<span class="intro-cat-ic-sm"><svg width="17" height="17" viewBox="0 0 24 24" '
-            f'fill="none" stroke="currentColor" stroke-width="1.9" '
-            f'stroke-linecap="round" stroke-linejoin="round">{path}</svg></span>')
-
-
-def cat_chips(name):
-    """子分類標籤：清楚示意每類實際有哪些品項（最多五個，其餘 +N）。"""
-    subs = NAV_SUBS.get(name, [])
-    if not subs:
-        return ""
-    shown = subs[:5]
-    more = (f'<span class="intro-cat-chip intro-cat-chip-more">+{len(subs)-5}</span>'
-            if len(subs) > 5 else "")
-    return ('<span class="intro-cat-chips">'
-            + "".join(f'<span class="intro-cat-chip">{esc(s)}</span>' for s in shown)
-            + more + "</span>")
-
-
-def category_cards(products):
-    """九大分類的卡片（分類頁用）。"""
-    counts = {c: sum(1 for p in products if p["category"] == c)
-              for c in CATEGORY_NAMES}
-    return "\n".join(f"""          <a class="intro-cat-card" href="{url_path(f"category/{name}/")}">
-            <h3>{cat_icon_sm(name)}{esc(name)}<span class="intro-cat-count">{counts[name]} 項</span></h3>
-            {cat_chips(name)}
-            <span class="intro-cat-more">瀏覽商品 →</span>
-          </a>""" for name, _desc in CATEGORIES)
-
-
-def category_product_blocks(products, limit):
-    """依主分類分區的商品輪播，每類最多 limit 項。空分類不輸出。"""
-    blocks = []
-    for name, _desc in CATEGORIES:
-        items = [p for p in products if p["category"] == name]
-        if not items:
-            continue
-        cat_url = url_path(f"category/{name}/")
-        cards = "\n".join(product_card(p) for p in items[:limit])
-        blocks.append(f"""          <section class="cat-cat-block">
-            <div class="cat-cat-head">
-              <h2><a href="{cat_url}">{esc(name)}</a><span class="cat-cat-sub">{len(items)} 項</span></h2>
-              <a class="cat-cat-more" href="{cat_url}">查看全部 →</a>
-            </div>
-            <div class="carousel-wrap">
-              <button class="car-prev" aria-label="上一批">‹</button>
-              <div class="home-carousel">
-{cards}
-              </div>
-              <button class="car-next" aria-label="下一批">›</button>
-            </div>
-          </section>""")
-    return "\n".join(blocks)
-
+# ── 首頁 ────────────────────────────────────────────────
 
 def build_home_page(products):
-    """首頁：資訊列（醫院對面）→ 搜尋 → 熱銷輪播 → 各分類商品 → 聯絡資訊。"""
-    featured = pick_featured(products)
-    carousel = "\n".join(product_card(p) for p in featured)
-    feat_section = ""
-    if featured:
-        feat_section = f"""        <section class="home-feat" id="featured">
-          <div class="cat-cat-head">
-            <h2>熱銷精選</h2>
-          </div>
-          <div class="carousel-wrap">
-            <button class="car-prev" aria-label="上一批">‹</button>
-            <div class="home-carousel" id="feat-carousel">
-{carousel}
-            </div>
-            <button class="car-next" aria-label="下一批">›</button>
-          </div>
-        </section>"""
+    counts = {c["slug"]: sum(1 for p in products if p["category"] == c["slug"])
+              for c in CATEGORIES}
 
-    # 首頁直接列各分類的商品，不再放分類卡——分類卡只是名稱與子分類標籤，
-    # 要看到東西還得再點一層。純分類目錄移到 /category/。
-    cat_products = category_product_blocks(products, HOME_CAT_PREVIEW)
+    cats_html = "\n".join(category_card(c, counts[c["slug"]]) for c in CATEGORIES)
+    other_chips = "".join(f'<span class="intro-cat-chip">{esc(i)}</span>'
+                          for i in OTHER_ITEMS)
 
-    main = f"""    <div class="cat-section home-screen1">
-      <div class="cat-container">
-        <div class="cat-page-head home-hero-head">
-          <h1>台南東光醫療器材</h1>
-          <p class="home-hero-tag">醫療輔具租賃及販售｜超過二十年在地服務</p>
+    values = [
+        ("Own factories + trading company",
+         "Production and export handled by one team, so prices stay factory-direct."),
+        ("International food-contact standards",
+         "Materials, coatings and inks selected for food safety and export compliance."),
+        ("Custom sizes, printing, packaging",
+         "Your artwork and specification, from sample approval to shipment."),
+        ("One-stop sourcing",
+         "Paper, plastic, foil and accessories on a single order and one invoice."),
+    ]
+    values_html = "".join(
+        f'<div class="intro-value-item"><div class="intro-value-icon">{icon("check", 16)}</div>'
+        f'<div class="intro-value-text"><strong>{esc(t)}</strong><span>{esc(d)}</span></div></div>'
+        for t, d in values)
+
+    stats = [("7", "Product lines"), ("2", "Company & factory sites"),
+             ("OEM", "Custom orders welcome"), ("FOB", "Export terms")]
+    stats_html = "".join(
+        f'<div class="intro-stat-card"><span class="intro-stat-num">{esc(n)}</span>'
+        f'<span class="intro-stat-label">{esc(l)}</span></div>' for n, l in stats)
+
+    services = [
+        ("Custom manufacturing", "box",
+         "Sizes, wall thickness, printing and packaging made to your specification, with samples before mass production."),
+        ("Food-safe materials", "check",
+         "Food-grade paper, PP and PET produced under international food-contact regulations, ready for your market."),
+        ("Export-ready service", "globe",
+         "Quotation, samples, documentation and shipping for wholesale distributors, chain restaurants and importers."),
+    ]
+    services_html = "".join(
+        f'<div class="intro-service-card"><div class="intro-service-icon">{icon(i, 26)}</div>'
+        f'<h3>{esc(t)}</h3><p>{esc(d)}</p></div>' for t, i, d in services)
+
+    main = f"""<section class="intro-hero">
+  <div class="intro-hero-inner">
+    <span class="intro-hero-badge">OEM / ODM · Food-contact compliant</span>
+    <h1>Disposable Tableware, Sourced Direct from the Factory</h1>
+    <p class="intro-hero-sub">
+      Centor integrates R&amp;D, production and global export of catering packaging:
+      paper cups and bowls, plastic cups, takeout boxes, cutlery, straws and more.
+      Custom sizes, printing and packaging are welcome.
+    </p>
+    <div class="intro-hero-values">
+      <span>Factory-direct pricing</span>
+      <span>Custom printing</span>
+      <span>Food-contact compliant</span>
+
+    </div>
+    <div class="intro-hero-actions">
+      {quote_button("View products", "/products/")}
+      {quote_button("Request a quote", "/contact/", primary=False)}
+    </div>
+  </div>
+</section>
+
+<section class="intro-section" id="products">
+  <div class="intro-container">
+    {section_heading("PRODUCTS", "One-stop catering packaging",
+                     "Seven core product lines, plus cutlery, straws, napkins, foil containers and other takeaway supplies.")}
+    <div class="intro-cat-grid">
+{cats_html}
+    </div>
+    <div class="intro-cat-chips home-other-items" style="justify-content:center;margin-top:26px;">
+      <span class="intro-cat-chip-more">Also available:</span>
+      {other_chips}
+    </div>
+  </div>
+</section>
+
+<section class="intro-section intro-section-alt" id="about">
+  <div class="intro-container">
+    <div class="intro-about-layout">
+      <div class="intro-about-text">
+        <span class="intro-about-label">ABOUT CENTOR</span>
+        <h2>A trusted supplier that runs its own production</h2>
+        <p>
+          {esc(COMPANY_NAME)} is a trusted disposable tableware supplier integrating
+          R&amp;D, production and global export. We supply a full line of catering products,
+          from paper cups and bowls to plastic cups, takeout boxes, foil containers,
+          cutlery, straws, napkins and bags.
+        </p>
+        <p>
+          Our factory follows international food-contact regulations, and customized
+          sizes, printing and packaging are welcome. We also run a trading company for
+          products made outside our own plants, which lets us quote a competitive price
+          without compromising quality.
+        </p>
+        <div class="intro-values">
+{values_html}
         </div>
-        <div class="cat-search">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input type="search" id="cat-search-input" placeholder="搜尋商品名稱或品牌…" aria-label="搜尋商品">
+      </div>
+      <div>
+        <div class="intro-stats">
+{stats_html}
         </div>
-        <div id="cat-search-results" hidden>
-          <div class="cat-grid" id="cat-results-grid"></div>
-          <div class="cat-empty" id="cat-no-results" hidden>找不到符合的商品，歡迎來電 <a href="tel:{PHONE_TEL}">{PHONE_DISPLAY}</a> 詢問，門市品項更齊全。</div>
-        </div>
-        <div id="cat-browse">
-{feat_section}
+        <p class="home-about-note">
+          Serving wholesale distributors, chain restaurants and importers in different
+          countries — safe, cost-effective and sustainable one-stop catering packaging.
+        </p>
+        <div class="intro-hero-actions" style="justify-content:flex-start;margin-top:22px;">
+          {quote_button("More about us", "/about/", primary=False)}
         </div>
       </div>
     </div>
+  </div>
+</section>
 
-    <div class="cat-section home-screen2 search-hide" id="categories">
-      <div class="cat-container">
-        <div class="home-cat-products">
-{cat_products}
+<section class="intro-section">
+  <div class="intro-container">
+    {section_heading("WHY CENTOR", "Built for buyers, not for a catalogue",
+                     "What importers and chain buyers ask us for most often.")}
+    <div class="intro-services-grid">
+{services_html}
+    </div>
+  </div>
+</section>
+
+<section class="intro-section intro-section-alt" id="contact">
+  <div class="intro-container">
+    {section_heading("CONTACT", "Tell us what you need",
+                     "Send the item, size, printing and quantity — we will reply with a quotation.")}
+    <div class="intro-cat-grid home-contact-grid">
+      <div class="intro-cat-card">
+        <h3>{icon("pin", 18)} Company</h3>
+        <p>{esc(SETTINGS['company_address'])}</p>
+      </div>
+      <div class="intro-cat-card">
+        <h3>{icon("factory", 18)} Factory</h3>
+        <p>{esc(SETTINGS['factory_address'])}</p>
+      </div>
+      <div class="intro-cat-card">
+        <h3>{icon("mail", 18)} Enquiries</h3>
+        <p>Send your specification by email or through the contact page; we reply within one working day.</p>
+        <div class="intro-hero-actions" style="justify-content:flex-start;">
+          {quote_button("Contact us", "/contact/")}
         </div>
-        <p class="home-cat-all"><a href="/category/">查看全部商品分類 →</a></p>
       </div>
     </div>
-"""
-    desc = ("東光醫療器材（台南市立醫院對面）醫療輔具租賃及販售：輪椅、電動床、"
-            "氣墊床、製氧機、安全扶手等九大類商品含價格，超過二十年在地服務，"
-            f"電話 {PHONE_DISPLAY}。")
+  </div>
+</section>"""
+
     jsonld = {
         "@context": "https://schema.org",
         "@graph": [
-            HOME_JSONLD_STORE,
             {
-                "@type": "WebSite",
-                "name": "台南東光儀器有限公司",
+                "@type": "Organization",
+                "name": COMPANY_NAME,
+                "alternateName": SETTINGS["short_name"],
                 "url": BASE_URL + "/",
+                "logo": f"{BASE_URL}/{LOGO}",
+                "description": ("Disposable tableware supplier integrating R&D, production "
+                                "and global export of paper cups, bowls, bags, plastic cups, "
+                                "takeout boxes and trash bags."),
+                "address": [
+                    {"@type": "PostalAddress",
+                     "streetAddress": SETTINGS["company_address"],
+                     "addressLocality": "Quanzhou",
+                     "addressRegion": "Fujian",
+                     "addressCountry": "CN"},
+                    {"@type": "PostalAddress",
+                     "streetAddress": SETTINGS["factory_address"],
+                     "addressLocality": "Quanzhou",
+                     "addressRegion": "Fujian",
+                     "addressCountry": "CN"},
+                ],
             },
+            {"@type": "WebSite", "url": BASE_URL + "/", "name": SETTINGS["short_name"]},
         ],
     }
-    html_out = render_page(
-        title=f"{SITE_NAME} — 醫療輔具租賃及販售｜台南市立醫院對面",
-        description=desc,
-        path="",
-        og_type="website",
-        og_image=f"{BASE_URL}/{LOGO}",
-        jsonld=jsonld,
-        main_html=main,
-        extra_js=CATALOG_SEARCH_JS + CAROUSEL_JS,
-        extra_head='\n  <meta name="google-site-verification" '
-                   'content="c2vod6zryQNa5_kj1qKnbEpmSReGXSjPSgtubfUTuUw">',
+    return render_page(
+        title=f"{SETTINGS['short_name']} — Disposable Tableware Supplier & Manufacturer",
+        description=("Disposable tableware supplier integrating R&D, production and global "
+                     "export: paper cups and bowls, plastic cups, takeout boxes, trash bags, "
+                     "cutlery and straws. Custom sizes, printing and packaging."),
+        path="", main_html=main, active_url="/", jsonld=jsonld,
     )
-    (ROOT / "index.html").write_text(html_out, encoding="utf-8")
 
 
-def build_categories_page(products):
-    """商品分類總覽：九大分類的卡片，各頁麵包屑的「商品分類」落點。"""
-    total = len(products)
-    bc = [("商品分類", None)]
-    main = f"""    <div class="cat-section">
-      <div class="cat-container">
-        {breadcrumb(bc)}
-        <h1 class="visually-hidden">商品分類</h1>
-        <div class="intro-cat-grid">
-{category_cards(products)}
-        </div>
+# ── 產品總覽 ────────────────────────────────────────────
+
+def build_products_page(products):
+    counts = {c["slug"]: sum(1 for p in products if p["category"] == c["slug"])
+              for c in CATEGORIES}
+    cats_html = "\n".join(category_card(c, counts[c["slug"]]) for c in CATEGORIES)
+    other_chips = "".join(f'<span class="intro-cat-chip">{esc(i)}</span>'
+                          for i in OTHER_ITEMS)
+
+    main = f"""<section class="intro-subhero">
+  <div class="intro-container">
+    {breadcrumb([("Home", "/"), ("Products", None)])}
+    <h1>Products</h1>
+    <p>Seven core product lines for takeaway and food service, produced in our own
+       factories or by long-term partner plants.</p>
+  </div>
+</section>
+
+<section class="intro-section">
+  <div class="intro-container">
+    <div class="intro-cat-grid">
+{cats_html}
+    </div>
+    <div class="cat-block" style="margin-top:44px;">
+      <h2>Other items we supply</h2>
+      <div class="intro-cat-chips">
+        {other_chips}
       </div>
     </div>
-"""
-    desc = (f"東光醫療器材商品分類總覽：行動輔具、臥床照護、衛浴與居家安全、呼吸照護、"
-            f"健康量測、復健理療、照護耗材等九大類共 {total} 項商品。"
-            f"台南醫療輔具租賃與販售，歡迎來電 {PHONE_DISPLAY} 洽詢。")
-    jsonld = {
-        "@context": "https://schema.org",
-        "@graph": [
-            {
-                "@type": "CollectionPage",
-                "name": f"商品分類 — {SITE_NAME}",
-                "url": BASE_URL + "/category/",
-                "description": desc,
-            },
-            breadcrumb_jsonld(bc),
-        ],
-    }
-    html_out = render_page(
-        title=f"商品分類 — {SITE_NAME}",
-        description=desc,
-        path="category/",
-        og_type="website",
-        og_image=f"{BASE_URL}/{LOGO}",
-        jsonld=jsonld,
-        main_html=main,
+    <div class="home-cta">
+      <p>Need a mix of items on one order? We quote the whole basket, not just one line.</p>
+      {quote_button("Send your specification", "/contact/")}
+    </div>
+  </div>
+</section>"""
+
+    return render_page(
+        title=f"Products — {SETTINGS['short_name']}",
+        description=("Paper cups, paper bowls, paper bags, paper ashtrays, plastic cups, "
+                     "plastic fast food boxes and trash bags, plus cutlery, straws, napkins "
+                     "and foil containers."),
+        path="products/", main_html=main, active_url="/products/",
     )
-    out = ROOT / "category" / "index.html"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html_out, encoding="utf-8")
 
 
-def build_catalog_redirect():
-    """/catalog/ 併入首頁後保留轉址，避免外部舊連結 404。
-    search-index.json 仍放在 /catalog/ 下，由 build_search_index 產生。"""
-    html_out = f"""<!DOCTYPE html>
-<html lang="zh-Hant">
-<head>
-  <meta charset="UTF-8">
-  <title>商品目錄 — {SITE_NAME}</title>
-  <meta http-equiv="refresh" content="0; url=/">
-  <link rel="canonical" href="{BASE_URL}/">
-</head>
-<body>
-  <p>商品目錄已併入首頁，<a href="/">點此前往</a>。</p>
-</body>
-</html>
-"""
-    out = ROOT / "catalog" / "index.html"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html_out, encoding="utf-8")
-
+# ── 分類頁 ──────────────────────────────────────────────
 
 def build_category_pages(products):
-    for cat_name, cat_desc in CATEGORIES:
-        items = [p for p in products if p["category"] == cat_name]
-        cat_url = url_path(f"category/{cat_name}/")
-        subs = NAV_SUBS.get(cat_name, [])
-        if items and subs:
-            # 依子分類分區（taxonomy 順序），提供 #錨點 給導覽下拉選單
-            blocks = []
-            grouped = set()
-            for sub in subs:
-                sub_items = [p for p in items if p["subcategory"] == sub]
-                grouped.update(p["slug"] for p in sub_items)
-                sub_url = url_path(f"category/{cat_name}/{sub}/")
-                blocks.append(f"""<section class="cat-cat-block" id="{esc(sub)}">
-  <div class="cat-cat-head">
-    <h2><a href="{sub_url}">{esc(sub)}</a><span class="cat-cat-sub">{len(sub_items)} 項</span></h2>
-    <a class="cat-cat-more" href="{sub_url}">查看全部 →</a>
-  </div>
-  <div class="carousel-wrap">
-    <button class="car-prev" aria-label="上一批">‹</button>
-    <div class="home-carousel cat-sub-carousel">
-{chr(10).join(product_card(p) for p in sub_items)}
-    </div>
-    <button class="car-next" aria-label="下一批">›</button>
-  </div>
-</section>""")
-            rest = [p for p in items if p["slug"] not in grouped]
-            if rest:
-                blocks.append(f"""<section class="cat-cat-block">
-  <div class="cat-cat-head">
-    <h2>其他品項<span class="cat-cat-sub">{len(rest)} 項</span></h2>
-  </div>
-  <div class="carousel-wrap">
-    <button class="car-prev" aria-label="上一批">‹</button>
-    <div class="home-carousel cat-sub-carousel">
-{chr(10).join(product_card(p) for p in rest)}
-    </div>
-    <button class="car-next" aria-label="下一批">›</button>
-  </div>
-</section>""")
-            content = "\n".join(blocks)
-        elif items:
-            content = ('<div class="cat-grid">'
-                       + "\n".join(product_card(p) for p in items)
-                       + "</div>")
+    for cat in CATEGORIES:
+        items = [p for p in products if p["category"] == cat["slug"]]
+        if items:
+            grid = ('    <div class="cat-grid">\n'
+                    + "\n".join(product_card(p) for p in items)
+                    + "\n    </div>")
         else:
-            content = (f'<div class="cat-empty">此分類商品陸續上架中，門市備有多款現貨。<br>'
-                       f'歡迎來電 <a href="tel:{PHONE_TEL}">{PHONE_DISPLAY}</a> 洽詢庫存與租賃方案。</div>')
+            grid = f"""    <div class="cat-empty">
+      <p>Specifications for this range are quoted to order. Tell us the size, material,
+         printing and packing you need and we will send a quotation within one working day.</p>
+      <a href="/contact/">Request a quote →</a>
+    </div>"""
 
-        bc = [("商品分類", "/category/"), (cat_name, None)]
-        main = f"""    <div class="cat-section">
-      <div class="cat-container">
-        {breadcrumb(bc)}
-        {content}
-      </div>
+        others = "".join(
+            f'<a class="cat-chip" href="/category/{o["slug"]}/">{esc(o["name"])}</a>'
+            for o in CATEGORIES if o["slug"] != cat["slug"])
+
+        main = f"""<section class="cat-section">
+  <div class="cat-container">
+{breadcrumb([("Home", "/"), ("Products", "/products/"), (cat['name'], None)])}
+    <div class="cat-page-head">
+      <span class="intro-heading-label">PRODUCT CATEGORY</span>
+      <h1>{esc(cat['name'])}</h1>
+      <p>{esc(cat['description'])}</p>
     </div>
-"""
-        desc = (f"東光醫療器材{cat_name}商品目錄：{cat_desc}。"
-                f"台南醫療輔具租賃與販售，歡迎來電 {PHONE_DISPLAY} 洽詢。")
+{grid}
+    <div class="cat-block" style="margin-top:44px;">
+      <h2>Other categories</h2>
+      <div class="cat-chips">{others}</div>
+    </div>
+    <div class="home-cta">
+      <p>Custom sizes, printing and packaging are available for every item in this range.</p>
+      {quote_button("Request a quote", "/contact/")}
+    </div>
+  </div>
+</section>"""
+
         jsonld = {
             "@context": "https://schema.org",
-            "@graph": [
-                {
-                    "@type": "CollectionPage",
-                    "name": f"{cat_name} — {SITE_NAME}",
-                    "url": BASE_URL + cat_url,
-                    "description": desc,
-                },
-                breadcrumb_jsonld(bc),
-            ],
+            "@type": "CollectionPage",
+            "name": f"{cat['name']} — {SETTINGS['short_name']}",
+            "url": f"{BASE_URL}/category/{cat['slug']}/",
+            "description": cat["description"],
         }
+        path = f"category/{cat['slug']}/"
         html_out = render_page(
-            title=f"{cat_name} — {SITE_NAME}",
-            description=desc,
-            path=f"category/{cat_name}/",
-            og_type="website",
-            og_image=f"{BASE_URL}/{LOGO}",
-            jsonld=jsonld,
-            main_html=main,
-            extra_js=CAROUSEL_JS,
-            active_url=cat_url,
+            title=f"{cat['name']} — {SETTINGS['short_name']}",
+            description=cat["description"],
+            path=path, main_html=main, active_url="/products/", jsonld=jsonld,
         )
-        out = ROOT / "category" / cat_name / "index.html"
+        out = ROOT / "category" / cat["slug"] / "index.html"
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(html_out, encoding="utf-8")
 
 
-def build_subcategory_pages(products):
-    """子分類獨立頁（導覽下拉選單的落點）：category/<主分類>/<子分類>/"""
-    for cat_name in CATEGORY_NAMES:
-        cat_url = url_path(f"category/{cat_name}/")
-        for sub in NAV_SUBS.get(cat_name, []):
-            items = [p for p in products
-                     if p["category"] == cat_name and p["subcategory"] == sub]
-            sub_url = url_path(f"category/{cat_name}/{sub}/")
-            content = ('<div class="cat-grid">'
-                       + "\n".join(product_card(p) for p in items)
-                       + "</div>")
-            bc = [("商品分類", "/category/"), (cat_name, cat_url), (sub, None)]
-            main = f"""    <div class="cat-section">
-      <div class="cat-container">
-        {breadcrumb(bc)}
-        {content}
-      </div>
-    </div>
-"""
-            desc = (f"東光醫療器材{cat_name}／{sub}商品目錄，共 {len(items)} 項。"
-                    f"台南醫療輔具租賃與販售，歡迎來電 {PHONE_DISPLAY} 洽詢。")
-            jsonld = {
-                "@context": "https://schema.org",
-                "@graph": [
-                    {
-                        "@type": "CollectionPage",
-                        "name": f"{sub}（{cat_name}）— {SITE_NAME}",
-                        "url": BASE_URL + sub_url,
-                        "description": desc,
-                    },
-                    breadcrumb_jsonld(bc),
-                ],
-            }
-            html_out = render_page(
-                title=f"{sub}（{cat_name}）— {SITE_NAME}",
-                description=desc,
-                path=f"category/{cat_name}/{sub}/",
-                og_type="website",
-                og_image=f"{BASE_URL}/{LOGO}",
-                jsonld=jsonld,
-                main_html=main,
-                active_url=cat_url,
-            )
-            out = ROOT / "category" / cat_name / sub / "index.html"
-            out.parent.mkdir(parents=True, exist_ok=True)
-            out.write_text(html_out, encoding="utf-8")
-
-
-def build_rental_page(products):
-    """租賃專區：跨分類集中所有可租賃品項（首頁租賃入口的落點）。"""
-    items = [p for p in products if p["rentable"]]
-    by_cat = [(c, [p for p in items if p["category"] == c])
-              for c in CATEGORY_NAMES]
-    blocks = []
-    for cat_name, cat_items in by_cat:
-        if not cat_items:
-            continue
-        blocks.append(f"""<section class="cat-cat-block">
-  <div class="cat-cat-head">
-    <h2>{esc(cat_name)}</h2>
-  </div>
-  <div class="cat-grid">
-{chr(10).join(product_card(p) for p in cat_items)}
-  </div>
-</section>""")
-
-    body = "\n".join(blocks) if blocks else (
-        f'<div class="cat-empty">租賃品項調整中，歡迎來電 '
-        f'<a href="tel:{PHONE_TEL}">{PHONE_DISPLAY}</a> 洽詢。</div>')
-
-    bc = [("首頁", "/"), ("租賃專區", None)]
-    main = f"""    <div class="cat-section">
-      <div class="cat-container">
-        {breadcrumb(bc)}
-        <h1 class="visually-hidden">租賃專區</h1>
-        <div class="cat-rental-note">
-          <p><strong>租賃流程</strong>：來電說明需求 → 專人評估機型 →
-             送貨到府並教學操作 → 租期結束回收消毒。台南市區可到府服務。</p>
-        </div>
-        {body}
-      </div>
-    </div>
-"""
-    desc = ("東光醫療器材租賃專區：電動照護床、氣墊床、輪椅、氧氣製造機、抽痰機等"
-            "醫療輔具租賃，台南在地服務、到府送貨教學，可協助申請長照補助。")
-    jsonld = {
-        "@context": "https://schema.org",
-        "@graph": [
-            {
-                "@type": "CollectionPage",
-                "name": f"租賃專區 — {SITE_NAME}",
-                "url": BASE_URL + "/rental/",
-                "description": desc,
-            },
-            breadcrumb_jsonld(bc),
-        ],
-    }
-    html_out = render_page(
-        title=f"醫療輔具租賃 — {SITE_NAME}",
-        description=desc,
-        path="rental/",
-        og_type="website",
-        og_image=f"{BASE_URL}/{LOGO}",
-        jsonld=jsonld,
-        main_html=main,
-        active_url="/rental/",
-    )
-    out = ROOT / "rental" / "index.html"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html_out, encoding="utf-8")
-
-
-GALLERY_JS = """  <script>
-    (function () {
-      var main = document.getElementById('cat-gallery-img');
-      var thumbs = document.querySelectorAll('.cat-gallery-thumbs button');
-      thumbs.forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          main.src = btn.dataset.src;
-          thumbs.forEach(function (b) { b.classList.remove('active'); });
-          btn.classList.add('active');
-        });
-      });
-    })();
-  </script>
-"""
-
-
-LIGHTBOX_JS = """  <script>
-    (function () {
-      var main = document.getElementById('cat-gallery-img');
-      if (!main) return;
-      var wrap = main.closest('.cat-gallery-main');
-
-      /* ── 圖片清單（多圖時取縮圖列，否則只有主圖） ── */
-      var imgs = Array.prototype.map.call(
-        document.querySelectorAll('.cat-gallery-thumbs button'),
-        function (b) { return b.dataset.src; });
-      if (!imgs.length) imgs = [main.getAttribute('src')];
-      var idx = 0;
-
-      /* ── Lightbox ── */
-      var overlay = document.createElement('div');
-      overlay.className = 'cat-lightbox';
-      overlay.innerHTML =
-        '<button class="cat-lightbox-close" aria-label="關閉">×</button>'
-        + (imgs.length > 1
-           ? '<button class="cat-lightbox-nav cat-lightbox-prev" aria-label="上一張">‹</button>'
-             + '<button class="cat-lightbox-nav cat-lightbox-next" aria-label="下一張">›</button>'
-           : '')
-        + '<img alt="">';
-      document.body.appendChild(overlay);
-      var big = overlay.querySelector('img');
-
-      function show(i) {
-        idx = (i + imgs.length) % imgs.length;
-        big.src = imgs[idx];
-      }
-      function close() {
-        overlay.classList.remove('open');
-        document.body.style.overflow = '';
-      }
-      main.style.cursor = 'zoom-in';
-      main.addEventListener('click', function () {
-        var cur = imgs.indexOf(main.getAttribute('src'));
-        show(cur < 0 ? 0 : cur);
-        big.alt = main.alt;
-        overlay.classList.add('open');
-        document.body.style.overflow = 'hidden';
-      });
-      overlay.addEventListener('click', close);
-      big.addEventListener('click', function (e) { e.stopPropagation(); });
-      var prev = overlay.querySelector('.cat-lightbox-prev');
-      var next = overlay.querySelector('.cat-lightbox-next');
-      if (prev) {
-        prev.addEventListener('click', function (e) { e.stopPropagation(); show(idx - 1); });
-        next.addEventListener('click', function (e) { e.stopPropagation(); show(idx + 1); });
-      }
-      document.addEventListener('keydown', function (e) {
-        if (!overlay.classList.contains('open')) return;
-        if (e.key === 'Escape') close();
-        if (prev && e.key === 'ArrowLeft') show(idx - 1);
-        if (prev && e.key === 'ArrowRight') show(idx + 1);
-      });
-
-      /* ── 方形放大鏡（滑鼠跟隨，桌機限定） ── */
-      if (wrap && window.matchMedia('(hover: hover)').matches) {
-        var Z = 2, LS = 190;
-        var lens = document.createElement('div');
-        lens.className = 'cat-zoom-lens';
-        wrap.appendChild(lens);
-        wrap.addEventListener('mousemove', function (e) {
-          var r = main.getBoundingClientRect();
-          var x = e.clientX - r.left, y = e.clientY - r.top;
-          if (x < 0 || y < 0 || x > r.width || y > r.height) {
-            lens.style.display = 'none';
-            return;
-          }
-          var wr = wrap.getBoundingClientRect();
-          lens.style.display = 'block';
-          lens.style.left = (e.clientX - wr.left - LS / 2) + 'px';
-          lens.style.top = (e.clientY - wr.top - LS / 2) + 'px';
-          lens.style.backgroundImage = 'url("' + main.getAttribute('src') + '")';
-          lens.style.backgroundSize = (r.width * Z) + 'px ' + (r.height * Z) + 'px';
-          lens.style.backgroundPosition =
-            (-(x * Z - LS / 2)) + 'px ' + (-(y * Z - LS / 2)) + 'px';
-        });
-        wrap.addEventListener('mouseleave', function () {
-          lens.style.display = 'none';
-        });
-      }
-    })();
-  </script>
-"""
-
-def product_jsonld(product, bc):
-    cover = cover_of(product)
-    data = {
-        "@context": "https://schema.org",
-        "@graph": [
-            {
-                "@type": "Product",
-                "name": product["name"],
-                "url": BASE_URL + product["url"],
-                "image": [BASE_URL + url_path(img) for img in product["images"]]
-                         or [BASE_URL + url_path(cover)],
-                "description": md_to_text(product["body"], 200) or product["name"],
-                "category": product["category"],
-            },
-            breadcrumb_jsonld(bc),
-        ],
-    }
-    prod = data["@graph"][0]
-    if product["brand"]:
-        prod["brand"] = {"@type": "Brand", "name": product["brand"]}
-    if product["price"] is not None:
-        price_max = product["price_max"]
-        if price_max is not None and price_max > product["price"]:
-            # 多規格商品用 AggregateOffer，搜尋結果才會顯示成價格區間；
-            # 底下再逐一列出每個規格的報價，讓搜尋引擎拿得到明細
-            prod["offers"] = {
-                "@type": "AggregateOffer",
-                "lowPrice": str(product["price"]),
-                "highPrice": str(price_max),
-                "priceCurrency": "TWD",
-                "offerCount": len(product["variants"]) or None,
-                "availability": "https://schema.org/InStock",
-                "url": BASE_URL + product["url"],
-                "offers": [
-                    {
-                        "@type": "Offer",
-                        "name": v["label"],
-                        "price": str(v["price"]),
-                        "priceCurrency": "TWD",
-                        "availability": "https://schema.org/InStock",
-                        "url": BASE_URL + product["url"],
-                    }
-                    for v in product["variants"] if v["price"] is not None
-                ] or None,
-            }
-            prod["offers"] = {k: v for k, v in prod["offers"].items()
-                              if v is not None}
-        else:
-            prod["offers"] = {
-                "@type": "Offer",
-                "price": str(product["price"]),
-                "priceCurrency": "TWD",
-                "availability": "https://schema.org/InStock",
-                "url": BASE_URL + product["url"],
-            }
-    return data
-
+# ── 商品頁 ──────────────────────────────────────────────
 
 def build_product_pages(products):
-    # ⚠️ 後台的商品預覽（admin/preview.js）照這裡的版面用 JS 再畫一次，
-    #    改了商品頁的結構或顯示規則，記得一併改那邊。
-    for product in products:
-        images = product["images"] or [PLACEHOLDER]
-        main_img = images[0]
+    by_cat = {}
+    for p in products:
+        by_cat.setdefault(p["category"], []).append(p)
+    for p in products:
+        cat = CATEGORY_BY_SLUG[p["category"]]
+        images = p["images"] or [PLACEHOLDER]
+        cover = images[0]
         thumbs = ""
         if len(images) > 1:
-            btns = "".join(
-                '<button type="button" data-src="{src}"{cls} aria-label="檢視圖片 {n}">'
-                '<img src="{src}" alt="{name} 圖片 {n}" loading="lazy" '
-                'width="120" height="120"></button>'.format(
-                    src=url_path(img), n=i + 1, name=esc(product["name"]),
-                    cls=' class="active"' if i == 0 else "")
-                for i, img in enumerate(images))
-            thumbs = f'<div class="cat-gallery-thumbs">{btns}</div>'
+            thumbs = "".join(
+                f'<button type="button"><img src="{url_path(i)}" alt="" loading="lazy"></button>'
+                for i in images)
+        specs = "".join(
+            f'<tr><th>{esc(s["label"])}</th><td>{esc(s.get("value", ""))}</td></tr>'
+            for s in p["specs"])
+        spec_block = (f'<div class="cat-block"><h2>Specifications</h2>'
+                      f'<div class="cat-spec-table"><table>{specs}</table></div></div>'
+                      if specs else "")
+        extra = ""
+        if p["packaging"] or p["moq"]:
+            rows = ""
+            if p["moq"]:
+                rows += f'<tr><th>MOQ</th><td>{esc(p["moq"])}</td></tr>'
+            if p["packaging"]:
+                rows += f'<tr><th>Packing</th><td>{esc(p["packaging"])}</td></tr>'
+            extra = (f'<div class="cat-block"><h2>Ordering</h2>'
+                     f'<div class="cat-spec-table"><table>{rows}</table></div></div>')
 
-        # 商品規格：可選規格與固定屬性合成同一張卡，全頁只出現一次「規格」。
-        # 兩張分開的卡都叫規格，會讓人以為是不同的東西。
-        variant_part = specs_part = ""
-        variants = product["variants"]
-        if variants:
-            prices = [v["price"] for v in variants if v["price"] is not None]
-            if prices and len(set(prices)) > 1:
-                # 價格有差異才值得兩欄表；排在固定屬性之前，那是購買決策
-                rows = "".join(
-                    f'<tr><th scope="row">{esc(v["label"])}</th>'
-                    f'<td>{esc(format_price(v["price"])) or "洽詢"}</td></tr>'
-                    for v in variants)
-                variant_part = (
-                    '            <table class="cat-spec-table cat-variant-table">\n'
-                    '              <thead><tr><th scope="col">規格</th>'
-                    '<th scope="col">價格</th></tr></thead>\n'
-                    f'              <tbody>{rows}</tbody>\n'
-                    '            </table>\n')
-            else:
-                # 全部同價：價格上方已經寫過，這裡只需列出有哪些選項
-                specs_part += (
-                    '<tr><th scope="row">規格</th>'
-                    f'<td>{esc("、".join(v["label"] for v in variants))}</td></tr>')
-
-        specs_part += "".join(
-            f'<tr><th scope="row">{esc(d.get("label", ""))}</th>'
-            f'<td>{esc(d.get("value", ""))}</td></tr>'
-            for d in product["specs"])
-
-        specs_html = ""
-        if variant_part or specs_part:
-            attr_table = (f'            <table class="cat-spec-table">{specs_part}</table>\n'
-                          if specs_part else "")
-            specs_html = f"""        <section class="cat-block">
-          <h2>商品規格</h2>
-          <div style="overflow-x:auto;">
-{variant_part}{attr_table}          </div>
-        </section>
-"""
-
-        # 法定標示：查證用資訊，不是賣點，用小字低對比。商品自己的標示在上，
-        # 店家藥商資訊由 STORE_REGULATORY 統一附在下方，不必逐項寫進 frontmatter。
-        legal_html = ""
-        if product["regulatory"]:
-            legal_html = ('        <section class="cat-block cat-legal">\n'
-                          '          <h2>法定標示</h2>\n'
-                          '          <div class="cat-legal-body">'
-                          + "<br>\n".join(esc(ln) for ln
-                                          in product["regulatory"].split("\n")
-                                          if ln.strip())
-                          + '<p class="cat-legal-store">'
-                          + "<br>\n".join(esc(ln) for ln
-                                          in STORE_REGULATORY.strip().split("\n"))
-                          + "</p></div>\n        </section>\n")
-
-        desc_html = ""
-        body_html = md_to_html(product["body"])
-        if body_html:
-            desc_html = f"""        <section class="cat-block">
-          <h2>商品說明</h2>
-          <div class="cat-desc">
-{body_html}
-          </div>
-        </section>
-"""
-
-        # 商品頁不放租賃／補助標記：下方的資訊列講得更精確（租金怎麼算、
-        # 是哪一種補助），標記只會讓同一件事在一個畫面出現兩次。
-        # 標記留在商品卡片上——那裡沒有空間放資訊列，才需要它來快速掃視。
-
-        # 提供方式：只留資訊列講不完的細節。「購買方式」本身已由下方的
-        # 電話按鈕與蝦皮按鈕表達，不再重複一行。
-        offer_rows = []
-        # 「可租賃」關著時後台會藏起租金欄位，殘留的租金不顯示
-        if product["rentable"]:
-            offer_rows.append(("租金", product["rental_price"]
-                               or "依租期而定，歡迎來電詢價"))
-        if product["subsidy"]:
-            offer_rows.append(("補助", "、".join(product["subsidy"])))
-        offer_html = ""
-        if offer_rows:
-            offer_html = ('<div class="cat-offer-rows">'
-                          + "".join(f'<div class="cat-offer-row">'
-                                    f'<span class="cat-offer-label">{esc(k)}</span>'
-                                    f'<span>{esc(v)}</span></div>'
-                                    for k, v in offer_rows)
-                          + "</div>")
-
-        # 可網購且填了連結時，在電話按鈕下方補一個蝦皮下單的次要按鈕
-        shopee_cta = ""
-        if SHOPEE_ENABLED and "線上選購" in product["offering"] and product["shopee_url"]:
-            shopee_cta = (
-                f'              <a href="{esc(product["shopee_url"])}" class="cat-cta-shopee"'
-                f' target="_blank" rel="noopener noreferrer">\n'
-                f'                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"'
-                f' stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2'
-                f' 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/>'
-                f'<path d="M16 10a4 4 0 0 1-8 0"/></svg>\n'
-                f'                蝦皮下單\n'
-                f'              </a>\n')
-
-        brand_html = ""
-        if product["brand"]:
-            label = f'<strong>{esc(product["brand"])}</strong>'
-            if product["brand_slug"]:
-                label = (f'<a href="/brand/{quote(product["brand_slug"])}/">'
-                         f'{label}</a>')
-            brand_html = f'<p class="cat-product-brand">品牌：{label}</p>'
-
-        price_note = ('<p class="cat-price-note">價格如有異動，以門市標示為準。</p>'
-                      if product["price"] else
-                      '<p class="cat-price-note">此商品採詢價報價，歡迎來電或親臨門市。</p>')
-
-        related = [p for p in products
-                   if p["category"] == product["category"] and p["slug"] != product["slug"]][:4]
-        related_html = ""
+        related = [r for r in by_cat.get(p["category"], []) if r["slug"] != p["slug"]][:4]
+        related_block = ""
         if related:
-            related_html = f"""        <section class="cat-related">
-          <h2>{esc(product['category'])}・其他商品</h2>
-          <div class="cat-grid">
-{chr(10).join(product_card(p) for p in related)}
-          </div>
-        </section>
-"""
+            cards = "\n".join(product_card(r) for r in related)
+            related_block = (f'<div class="cat-related"><h2>More in {esc(cat["name"])}</h2>'
+                             f'<div class="cat-grid">{cards}</div></div>')
 
-        cat_url = url_path(f"category/{product['category']}/")
-        bc = [("商品分類", "/category/"),
-              (product["category"], cat_url), (product["name"], None)]
+        body = md_to_html(p["body"], min_heading=3)
 
-        main = f"""    <div class="cat-section">
-      <div class="cat-container">
-        {breadcrumb(bc)}
-        <div class="cat-product-layout">
-          <div class="cat-gallery">
-            <div class="cat-gallery-main">
-              <img id="cat-gallery-img" src="{url_path(main_img)}" alt="{esc(product['name'])}" width="800" height="600">
-            </div>
-            {thumbs}
-            <p class="cat-photo-note">圖片僅供參考，實品請依門市現場為主</p>
+        main = f"""<section class="cat-section">
+  <div class="cat-container">
+{breadcrumb([("Home", "/"), ("Products", "/products/"),
+              (cat['name'], f"/category/{cat['slug']}/"), (p['name'], None)])}
+    <div class="cat-product-layout">
+      <div class="cat-gallery">
+        <div class="cat-gallery-main"><img src="{url_path(cover)}" alt="{esc(p['name'])}" width="800" height="600"></div>
+        {f'<div class="cat-gallery-thumbs">{thumbs}</div>' if thumbs else ''}
+      </div>
+      <div class="cat-product-info">
+        <div class="cat-product-brand">Category: <strong><a href="/category/{cat['slug']}/">{esc(cat['name'])}</a></strong></div>
+        <h1>{esc(p['name'])}</h1>
+        <p class="cat-price-note">{esc(p['summary'])}</p>
+        <div class="cat-cta">
+          <p>Quoted to your size, printing and packing.</p>
+          <div class="cat-cta-actions">
+            <a class="cat-cta-call" href="/contact/">Request a quote</a>
           </div>
-          <div class="cat-product-info">
-            <h1>{esc(product['name'])}</h1>
-            {brand_html}
-            {price_html(product, big=True)}
-            {price_note}
-            {offer_html}
-            <div class="cat-cta">
-              <div class="cat-cta-actions">
-                <a href="tel:{PHONE_TEL}" class="cat-cta-call">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 1.27h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.91A16 16 0 0 0 16 17l.91-.91a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 23.73 18z"/></svg>
-                  電話洽詢
-                </a>
-{shopee_cta}              </div>
-              <p class="cat-cta-sub">{esc(PRODUCT_CTA_SUB)}</p>
-            </div>
-          </div>
+          <div class="cat-cta-sub">Custom sizes, printing and packaging available.</div>
         </div>
-{specs_html}{desc_html}{legal_html}{related_html}
       </div>
     </div>
-"""
-        summary = md_to_text(product["body"], 90)
-        desc_parts = [f"{product['name']}"]
-        if product["brand"]:
-            desc_parts.append(f"品牌 {product['brand']}")
-        desc_parts.append(f"售價 {product['price_text']}" if product["price"] else "歡迎洽詢")
-        meta_desc = "，".join(desc_parts) + f"。{summary}｜台南東光醫療器材，電話 {PHONE_DISPLAY}。"
-
-        cover = cover_of(product)
-        og_image = (BASE_URL + url_path(cover) if product["images"]
-                    else f"{BASE_URL}/{LOGO}")
-        html_out = render_page(
-            title=f"{product['name']} — {SITE_NAME}",
-            description=meta_desc,
-            path=f"product/{product['slug']}/",
-            og_type="product",
-            og_image=og_image,
-            jsonld=product_jsonld(product, bc),
-            main_html=main,
-            extra_js=(GALLERY_JS if len(images) > 1 else "")
-                     + (LIGHTBOX_JS if images else ""),
-            active_url=cat_url,
-        )
-        out = ROOT / "product" / product["slug"] / "index.html"
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(html_out, encoding="utf-8")
-
-
-def build_admin_preview_constants():
-    """後台商品預覽（admin/preview.js）用到的店家資料與顯示開關。
-
-    預覽是照商品頁用 JavaScript 再畫一次，這些值由這裡輸出，
-    改營業時間、藥商資訊或蝦皮開關時預覽會跟著變，不必兩邊各改一次。
-    """
-    consts = {
-        "SHOPEE_ENABLED": SHOPEE_ENABLED,
-        "PLACEHOLDER": "/" + PLACEHOLDER,
-        "OFFERINGS": OFFERINGS,
-        "SUBSIDIES": SUBSIDIES,
-        "STORE_REGULATORY": STORE_REGULATORY.strip(),
-        "PRODUCT_CTA_SUB": PRODUCT_CTA_SUB,
-    }
-    lines = ["// 由 scripts/build_catalog.py 產生，請勿手改。", ""]
-    lines += [f"export const {k} = {json.dumps(v, ensure_ascii=False)};"
-              for k, v in consts.items()]
-    (ROOT / "admin" / "preview-constants.js").write_text(
-        "\n".join(lines) + "\n", encoding="utf-8")
-
-
-def build_brand_pages(products, brands):
-    """每個品牌一頁，列出該品牌全部商品。客人常直接搜「台南 康揚輪椅」。"""
-    made = []
-    for slug, brand in brands.items():
-        items = [p for p in products if p["brand_slug"] == slug]
-        if not items:
-            continue                      # 沒有商品的品牌不產生空頁面
-        made.append(slug)
-
-        by_cat = [(c, [p for p in items if p["category"] == c])
-                  for c in CATEGORY_NAMES]
-        blocks = []
-        for cat_name, cat_items in by_cat:
-            if not cat_items:
-                continue
-            blocks.append(f"""<section class="cat-cat-block">
-  <div class="cat-cat-head">
-    <h2><a href="{url_path(f"category/{cat_name}/")}">{esc(cat_name)}</a></h2>
-  </div>
-  <div class="cat-grid">
-{chr(10).join(product_card(p) for p in cat_items)}
-  </div>
-</section>""")
-
-        bc = [("商品分類", "/category/"), (brand["name"], None)]
-        main = f"""    <div class="cat-section">
-      <div class="cat-container">
-        {breadcrumb(bc)}
-        <div class="cat-page-head">
-          <h1>{esc(brand['name'])}</h1>
-          <p>共 {len(items)} 項商品</p>
-        </div>
-{chr(10).join(blocks)}
-      </div>
+    <div class="cat-block"><h2>Description</h2><div class="cat-desc">{body}</div></div>
+{spec_block}
+{extra}
+{related_block}
+    <div class="home-cta">
+      <p>Send us your target market, quantity and artwork — we will come back with a quotation.</p>
+      {quote_button("Contact us", "/contact/")}
     </div>
-"""
-        desc = (f"東光醫療器材 {brand['name']} 商品一覽，共 {len(items)} 項。"
-                f"台南醫療輔具租賃與販售，歡迎來電 {PHONE_DISPLAY} 洽詢。")
+  </div>
+</section>"""
+
         jsonld = {
             "@context": "https://schema.org",
-            "@graph": [
-                {
-                    "@type": "CollectionPage",
-                    "name": f"{brand['name']} — {SITE_NAME}",
-                    "url": BASE_URL + brand["url"],
-                    "description": desc,
-                },
-                breadcrumb_jsonld(bc),
-            ],
+            "@type": "Product",
+            "name": p["name"],
+            "category": cat["name"],
+            "description": p["summary"],
+            "image": f"{BASE_URL}{url_path(cover)}",
+            "url": f"{BASE_URL}{p['url']}",
+            "brand": {"@type": "Brand", "name": SETTINGS["short_name"]},
         }
         html_out = render_page(
-            title=f"{brand['name']} — {SITE_NAME}",
-            description=desc,
-            path=f"brand/{slug}/",
-            og_type="website",
-            og_image=f"{BASE_URL}/{LOGO}",
-            jsonld=jsonld,
-            main_html=main,
-            active_url="/",
+            title=f"{p['name']} — {SETTINGS['short_name']}",
+            description=p["summary"],
+            path=f"product/{p['slug']}/",
+            main_html=main, active_url="/products/", jsonld=jsonld,
         )
-        out = ROOT / "brand" / slug / "index.html"
+        out = ROOT / "product" / p["slug"] / "index.html"
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(html_out, encoding="utf-8")
-    return made
 
 
-# ── 文章（/articles/） ────────────────────────────────────────────
+# ── 關於我們 ────────────────────────────────────────────
+
+def build_about_page():
+    values = [
+        ("Our own production", "Two sites: the trading company in Yongchun and the factory in Nan'an, both in Quanzhou, Fujian."),
+        ("Food-contact compliance", "Paper, plastic and coatings are selected and produced to international food-contact regulations."),
+        ("Custom work as standard", "Sizes, printing, colours and packaging are made to the buyer's specification."),
+        ("One point of contact", "Quotation, samples, production, documentation and shipping handled by the same team."),
+    ]
+    values_html = "".join(
+        f'<div class="intro-value-item"><div class="intro-value-icon">{icon("check", 16)}</div>'
+        f'<div class="intro-value-text"><strong>{esc(t)}</strong><span>{esc(d)}</span></div></div>'
+        for t, d in values)
+
+    main = f"""<section class="intro-subhero">
+  <div class="intro-container">
+    {breadcrumb([("Home", "/"), ("About", None)])}
+    <h1>About {esc(SETTINGS['short_name'])}</h1>
+    <p>{esc(COMPANY_NAME)} — a disposable tableware supplier integrating R&amp;D, production
+       and global export.</p>
+  </div>
+</section>
+
+<section class="intro-section">
+  <div class="intro-container">
+    <div class="intro-about-layout">
+      <div class="intro-about-text">
+        <span class="intro-about-label">WHO WE ARE</span>
+        <h2>A trusted supplier that runs its own production</h2>
+        <p>
+          We are a trusted disposable tableware supplier integrating R&amp;D, production and
+          global export. We supply a full line of catering products: paper cups and bowls,
+          plastic cups and bowls, takeout boxes, aluminum foil containers, disposable cutlery,
+          straws, paper napkins, paper bags, paper ashtrays, fresh-keeping bags, disposable
+          gloves, disposable plastic tablecloths and trash bags.
+        </p>
+        <p>
+          Our factory follows international food-contact regulations. Customized sizes,
+          printing and packaging are welcome. Serving wholesale distributors, chain
+          restaurants and importers from different countries, we aim to provide safe,
+          cost-effective and sustainable one-stop catering packaging solutions.
+        </p>
+        <p>
+          We have factories, and we also have a trading company for exporting different
+          products with very reasonable prices and high quality. You are welcome to enquire
+          at any time.
+        </p>
+        <div class="intro-values">
+{values_html}
+        </div>
+      </div>
+      <div>
+        <div class="intro-stats">
+          <div class="intro-stat-card"><span class="intro-stat-num">7</span><span class="intro-stat-label">Core product lines</span></div>
+          <div class="intro-stat-card"><span class="intro-stat-num">2</span><span class="intro-stat-label">Company &amp; factory sites</span></div>
+          <div class="intro-stat-card"><span class="intro-stat-num">OEM</span><span class="intro-stat-label">Custom orders welcome</span></div>
+          <div class="intro-stat-card"><span class="intro-stat-num">FOB</span><span class="intro-stat-label">Export terms</span></div>
+        </div>
+        <p class="home-about-note">
+          Every enquiry is answered with a specification sheet, a quotation and, where
+          needed, a sample before the order is placed.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="intro-section intro-section-alt">
+  <div class="intro-container">
+    {section_heading("OUR SITES", "Company office and factory",
+                     "Both in Quanzhou, Fujian, within an hour of each other.")}
+    <div class="intro-cat-grid home-contact-grid">
+      <div class="intro-cat-card">
+        <h3>{icon("pin", 18)} Company address</h3>
+        <p>{esc(SETTINGS['company_address'])}</p>
+      </div>
+      <div class="intro-cat-card">
+        <h3>{icon("factory", 18)} Factory address</h3>
+        <p>{esc(SETTINGS['factory_address'])}</p>
+      </div>
+      <div class="intro-cat-card">
+        <h3>{icon("box", 18)} What we make</h3>
+        <p>Paper cups, bowls and bags, paper ashtrays, plastic cups, fast food boxes and
+           trash bags, plus cutlery, straws, napkins and foil containers.</p>
+        <div class="intro-hero-actions" style="justify-content:flex-start;">
+          {quote_button("See products", "/products/", primary=False)}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="intro-section">
+  <div class="intro-container">
+    {section_heading("WORK WITH US", "Send us your requirements",
+                     "Sizes, printing, packing and quantity are all we need to start.")}
+    <div class="home-cta">
+      {quote_button("Request a quotation", "/contact/")}
+      {quote_button("Browse products", "/products/", primary=False)}
+    </div>
+  </div>
+</section>"""
+
+    return render_page(
+        title=f"About us — {SETTINGS['short_name']}",
+        description=("Yongchun Centor Trading Co., Ltd is a disposable tableware supplier "
+                     "integrating R&D, production and global export, with its own factory in "
+                     "Quanzhou, Fujian, China."),
+        path="about/", main_html=main, active_url="/about/",
+    )
+
+
+# ── 聯絡我們 ────────────────────────────────────────────
+
+def build_contact_page():
+    rows = []
+    if SETTINGS.get("company_address"):
+        rows.append(("pin", "Company address", esc(SETTINGS["company_address"]), ""))
+    if SETTINGS.get("factory_address"):
+        rows.append(("factory", "Factory address", esc(SETTINGS["factory_address"]), ""))
+    if SETTINGS.get("email"):
+        rows.append(("mail", "Email", f'<a href="mailto:{esc(SETTINGS["email"])}">{esc(SETTINGS["email"])}</a>', ""))
+    if SETTINGS.get("phone"):
+        tel = re.sub(r"[^\d+]", "", SETTINGS["phone"])
+        rows.append(("phone", "Phone", f'<a href="tel:{esc(tel)}">{esc(SETTINGS["phone"])}</a>', ""))
+    if SETTINGS.get("whatsapp"):
+        rows.append(("globe", "WhatsApp", esc(SETTINGS["whatsapp"]), ""))
+    if SETTINGS.get("wechat"):
+        rows.append(("globe", "WeChat", esc(SETTINGS["wechat"]), ""))
+    if SETTINGS.get("hours"):
+        rows.append(("clock", "Hours", esc(SETTINGS["hours"]), ""))
+
+    cards = "".join(
+        f'<div class="intro-cat-card"><h3>{icon(i, 18)} {esc(t)}</h3><p>{v}</p></div>'
+        for i, t, v, _ in rows)
+
+    main = f"""<section class="intro-subhero">
+  <div class="intro-container">
+    {breadcrumb([("Home", "/"), ("Contact", None)])}
+    <h1>Contact us</h1>
+    <p>Send us the item, size, printing, packing and quantity. We reply with a quotation
+       and, where needed, a sample.</p>
+  </div>
+</section>
+
+<section class="intro-section">
+  <div class="intro-container">
+    <div class="intro-cat-grid home-contact-grid">
+{cards}
+    </div>
+
+    <div class="cat-block" style="margin-top:44px;">
+      <h2>What to send</h2>
+      <div class="cat-desc">
+        <ul>
+          <li>Product and size (for example: 12 oz single-wall paper cup)</li>
+          <li>Material or coating preference, if any</li>
+          <li>Printing artwork, colours or a reference sample</li>
+          <li>Packing requirement and quantity per order</li>
+          <li>Destination port or country, and target price if you have one</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="home-cta">
+      <p>We answer enquiries in English, usually within one working day.</p>
+      {quote_button("See our products", "/products/", primary=False)}
+    </div>
+  </div>
+</section>"""
+
+    return render_page(
+        title=f"Contact — {SETTINGS['short_name']}",
+        description=("Contact Yongchun Centor Trading Co., Ltd for disposable tableware "
+                     "quotations: company and factory addresses in Quanzhou, Fujian, China."),
+        path="contact/", main_html=main, active_url="/contact/",
+    )
+
+
+# ── 文章 ────────────────────────────────────────────────
 
 def article_date_html(article):
-    d = article["updated"]
-    return (f'<time datetime="{d.isoformat()}">'
-            f'{d.year} 年 {d.month} 月 {d.day} 日</time>')
+    d = article["updated"] or article["created"]
+    return f'<span class="art-date">{d.strftime("%d %b %Y")}</span>' if d else ""
 
 
 def article_card(article):
-    cover = ""
-    if article["cover"]:
-        cover = (f'<div class="art-card-cover"><img src="{url_path(article["cover"])}" '
-                 f'alt="{esc(article["title"])}" loading="lazy" decoding="async" '
-                 'width="400" height="225"></div>')
+    cover = article["cover"] or PLACEHOLDER
     return f"""<a class="art-card" href="{article['url']}">
-  {cover}
+  <div class="art-card-cover"><img src="{url_path(cover)}" alt="{esc(article['title'])}" loading="lazy" width="1200" height="900"></div>
   <div class="art-card-body">
-    <div class="art-date">{article_date_html(article)}</div>
+    {article_date_html(article)}
     <h2>{esc(article['title'])}</h2>
     <p>{esc(article['summary'])}</p>
   </div>
@@ -2170,583 +1285,160 @@ def article_card(article):
 
 
 def build_articles_page(articles):
-    """文章列表：全部文章一頁列完，新的在前。"""
-    body = (f'<div class="art-list">\n{chr(10).join(article_card(a) for a in articles)}\n</div>'
-            if articles else '<div class="cat-empty">文章準備中，敬請期待。</div>')
-    bc = [("首頁", "/"), (ARTICLES_TITLE, None)]
-    main = f"""    <div class="cat-section">
-      <div class="cat-container">
-        {breadcrumb(bc)}
-        <div class="cat-page-head">
-          <h1>{ARTICLES_TITLE}</h1>
-          <p>輔具挑選、居家照護與補助申請的實用資訊</p>
-        </div>
-        <div class="art-page">
-          {body}
-        </div>
-      </div>
-    </div>
-"""
-    desc = (f"{SITE_NAME}{ARTICLES_TITLE}：輔具挑選、居家照護與長照補助申請的實用資訊，"
-            "台南在地醫療器材行整理分享。")
-    jsonld = {
-        "@context": "https://schema.org",
-        "@graph": [
-            {
-                "@type": "CollectionPage",
-                "name": f"{ARTICLES_TITLE} — {SITE_NAME}",
-                "url": BASE_URL + "/articles/",
-                "description": desc,
-            },
-            breadcrumb_jsonld(bc),
-        ],
-    }
-    html_out = render_page(
-        title=f"{ARTICLES_TITLE} — {SITE_NAME}",
-        description=desc,
-        path="articles/",
-        og_type="website",
-        og_image=f"{BASE_URL}/{LOGO}",
-        jsonld=jsonld,
-        main_html=main,
+    if articles:
+        body = f'    <div class="art-list">\n' + "\n".join(article_card(a) for a in articles) + "\n    </div>"
+    else:
+        body = """    <div class="cat-empty">
+      <p>Articles and buying guides are on the way. In the meantime, send us your
+         questions and we will answer them directly.</p>
+      <a href="/contact/">Ask us a question →</a>
+    </div>"""
+
+    main = f"""<section class="intro-subhero">
+  <div class="intro-container">
+    {breadcrumb([("Home", "/"), ("Articles", None)])}
+    <h1>Articles</h1>
+    <p>Notes on materials, printing and sourcing disposable tableware for different markets.</p>
+  </div>
+</section>
+
+<section class="intro-section">
+  <div class="intro-container">
+{body}
+  </div>
+</section>"""
+
+    return render_page(
+        title=f"Articles — {SETTINGS['short_name']}",
+        description=("Buying guides and notes on disposable tableware, food-contact "
+                     "materials, printing and export packaging."),
+        path="articles/", main_html=main, active_url="/articles/",
     )
-    out = ROOT / "articles" / "index.html"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html_out, encoding="utf-8")
 
 
-ARTICLE_OTHERS_COUNT = 5   # 右欄「其他文章」最多列幾篇
+def build_article_pages(articles):
+    for article in articles:
+        body = md_to_html(article["body"], min_heading=2)
+        main = f"""<section class="intro-subhero">
+  <div class="intro-container">
+    {breadcrumb([("Home", "/"), ("Articles", "/articles/"), (article['title'], None)])}
+    <h1>{esc(article['title'])}</h1>
+    <p>{article_date_html(article)}</p>
+  </div>
+</section>
 
-ARTICLE_JS = """  <script>
-    (function () {
-      // 分享欄的「複製連結」：不支援剪貼簿的瀏覽器改跳出網址讓人自己複製
-      var copy = document.querySelector('[data-copy-url]');
-      if (copy) {
-        copy.addEventListener('click', function () {
-          var url = copy.getAttribute('data-copy-url');
-          // 圖示按鈕沒有文字，複製成功時在按鈕旁亮出「已複製」兩秒
-          var done = function () {
-            copy.classList.add('is-copied');
-            setTimeout(function () { copy.classList.remove('is-copied'); }, 2000);
-          };
-          var ask = function () { window.prompt('複製這個網址', url); };
-          if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, ask);
-          else ask();
-        });
-      }
-      // 目錄：捲到哪一段就亮哪一段
-      var links = [].slice.call(document.querySelectorAll('.art-toc a'));
-      if (!links.length) return;
-      var heads = links.map(function (a) {
-        return document.getElementById(a.getAttribute('href').slice(1));
-      });
-      function update() {
-        var cur = 0;
-        heads.forEach(function (h, i) {
-          if (h && h.getBoundingClientRect().top <= 160) cur = i;
-        });
-        links.forEach(function (a, i) { a.classList.toggle('active', i === cur); });
-      }
-      window.addEventListener('scroll', update, { passive: true });
-      update();
-    })();
-  </script>
-"""
-
-
-def article_toc(body_html):
-    """替內文的 h2 加上錨點，回傳 (加好錨點的內文, 左欄目錄 HTML)。沒有小標題就沒有目錄。"""
-    items = []
-
-    def add_id(m):
-        anchor = f"sec-{len(items) + 1}"
-        items.append(f'<li><a href="#{anchor}">{re.sub(r"<[^>]+>", "", m.group(1))}</a></li>')
-        return f'<h2 id="{anchor}">{m.group(1)}</h2>'
-
-    body_html = re.sub(r"<h2>(.*?)</h2>", add_id, body_html)
-    toc = (f'<div class="art-rail-block"><div class="art-rail-h">本文目錄</div>'
-           f'<ul class="art-toc">{"".join(items)}</ul></div>' if items else "")
-    return body_html, toc
-
-
-# 分享圖示（LINE、Facebook 與頁尾同一組圖形）
-SHARE_ICON_LINE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/></svg>'
-SHARE_ICON_FB = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>'
-SHARE_ICON_LINK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>'
-
-
-def article_share(article):
-    url = BASE_URL + article["url"]
-    enc = quote(url, safe="")
-    return f"""<div class="art-rail-block">
-            <div class="art-rail-h">分享</div>
-            <div class="art-share">
-              <a class="art-share-line" href="https://social-plugins.line.me/lineit/share?url={enc}" target="_blank" rel="noopener" aria-label="分享到 LINE" title="分享到 LINE">{SHARE_ICON_LINE}</a>
-              <a class="art-share-fb" href="https://www.facebook.com/sharer/sharer.php?u={enc}" target="_blank" rel="noopener" aria-label="分享到 Facebook" title="分享到 Facebook">{SHARE_ICON_FB}</a>
-              <button type="button" class="art-share-copy" data-copy-url="{esc(url)}" aria-label="複製連結" title="複製連結">{SHARE_ICON_LINK}</button>
-            </div>
-          </div>"""
-
-
-def article_products(article, products_by_slug):
-    """右欄「相關商品」：照片＋名稱＋價格，連到商品頁。下架或刪掉的商品略過。"""
-    cards = []
-    for slug in article["related"]:
-        p = products_by_slug.get(slug)
-        if not p:
-            print(f"⚠️  articles/{article['slug']}.md：相關商品「{slug}」不存在或未上架，略過",
-                  file=sys.stderr)
-            continue
-        cover = cover_of(p)
-        thumb = thumb_path(cover)
-        img = (f'<img src="{url_path(cover)}" alt="{esc(p["name"])}" '
-               'loading="lazy" decoding="async" width="400" height="300">')
-        photo = (f'<picture><source srcset="{thumb}" type="image/webp">{img}</picture>'
-                 if thumb else img)
-        price = (f'<span class="art-prod-price">{esc(p["price_text"])}</span>' if p["price_text"]
-                 else '<span class="art-prod-price art-prod-ask">歡迎洽詢</span>')
-        cards.append(f'<a class="art-prod" href="{p["url"]}">'
-                     f'<span class="art-prod-photo">{photo}</span>'
-                     f'<span class="art-prod-name">{esc(p["name"])}</span>{price}</a>')
-    if not cards:
-        return ""
-    return (f'<div class="art-rail-block"><div class="art-rail-h">相關商品</div>'
-            f'<div class="art-prods">{"".join(cards)}</div></div>')
-
-
-def article_others(article, articles):
-    others = [o for o in articles if o["slug"] != article["slug"]][:ARTICLE_OTHERS_COUNT]
-    if not others:
-        return ""
-    items = "".join(
-        f'<li><a href="{o["url"]}">{esc(o["title"])}</a>'
-        f'<span class="art-date">{article_date_html(o)}</span></li>'
-        for o in others)
-    return (f'<div class="art-rail-block"><div class="art-rail-h">其他文章</div>'
-            f'<ul class="art-others">{items}</ul></div>')
-
-
-def build_article_pages(articles, products):
-    """文章頁：中間是閱讀寬度的文章，電腦上左欄放目錄與分享、右欄放相關商品與其他文章；
-    螢幕不夠寬時左欄收起，右欄移到文章下方。"""
-    # ⚠️ 後台的文章預覽（admin/preview.js 的 ArticlePreview）照這裡的文章版面用 JS 再畫一次，
-    #    這裡改了文章本身的版面，那邊要跟著改（左右欄不畫）
-    products_by_slug = {p["slug"]: p for p in products}
-    for a in articles:
-        bc = [("首頁", "/"), (ARTICLES_TITLE, "/articles/"), (a["title"], None)]
-        body_html, toc = article_toc(md_to_html(a["body"], min_heading=2))
-        main = f"""    <div class="cat-section">
-      <div class="cat-container">
-        {breadcrumb(bc)}
-        <div class="art-layout">
-        <aside class="art-rail art-rail-l">
-          {toc}
-          {article_share(a)}
-        </aside>
-        <div class="art-main">
-        <article class="art-article">
-          <header class="art-head">
-            <h1>{esc(a['title'])}</h1>
-            <div class="art-date">最後更新日期：{article_date_html(a)}</div>
-          </header>
-          <div class="cat-desc art-body">
-{body_html}
-          </div>
-        </article>
-        <div class="art-back"><a href="/articles/">← 回{ARTICLES_TITLE}</a></div>
-        </div>
-        <aside class="art-rail art-rail-r">
-          {article_products(a, products_by_slug)}
-          {article_others(a, articles)}
-        </aside>
-        </div>
+<section class="intro-section">
+  <div class="intro-container">
+    <article class="art-page">
+      <div class="art-body">
+{body}
       </div>
-    </div>
-"""
-        og_image = (BASE_URL + url_path(a["cover"]) if a["cover"]
-                    else f"{BASE_URL}/{LOGO}")
+      <p class="art-back"><a href="/articles/">← All articles</a></p>
+    </article>
+  </div>
+</section>"""
         jsonld = {
             "@context": "https://schema.org",
-            "@graph": [
-                {
-                    "@type": "Article",
-                    "headline": a["title"],
-                    "datePublished": a["created"].isoformat(),
-                    "dateModified": a["updated"].isoformat(),
-                    "image": og_image,
-                    "url": BASE_URL + a["url"],
-                    "publisher": {"@type": "Organization", "name": SITE_NAME_FULL},
-                },
-                breadcrumb_jsonld(bc),
-            ],
+            "@type": "Article",
+            "headline": article["title"],
+            "datePublished": article["created"].isoformat(),
+            "dateModified": (article["updated"] or article["created"]).isoformat(),
+            "author": {"@type": "Organization", "name": COMPANY_NAME},
+            "publisher": {"@type": "Organization", "name": COMPANY_NAME},
+            "mainEntityOfPage": f"{BASE_URL}{article['url']}",
         }
         html_out = render_page(
-            title=f"{a['title']} — {SITE_NAME}",
-            description=a["summary"],
-            path=f"articles/{a['slug']}/",
-            og_type="article",
-            og_image=og_image,
-            jsonld=jsonld,
-            main_html=main,
-            extra_js=ARTICLE_JS,
+            title=f"{article['title']} — {SETTINGS['short_name']}",
+            description=article["summary"] or article["title"],
+            path=f"articles/{article['slug']}/",
+            main_html=main, active_url="/articles/", og_type="article", jsonld=jsonld,
         )
-        out = ROOT / "articles" / a["slug"] / "index.html"
+        out = ROOT / "articles" / article["slug"] / "index.html"
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(html_out, encoding="utf-8")
 
 
-# ── 長照輔具補助試算（/subsidy/） ────────────────────────────────────
-#
-# 給付項目、購置價格上限、最低使用年限：
-#   長期照顧服務申請及給付辦法「附表四 照顧組合表」第一組（E、F 碼）
-# 部分負擔比率：
-#   同辦法「附表五」— E、F 碼 第一類 0%、第二類 10%、第三類 30%
-#
-# 品項資料與計算邏輯都在 assets/js/subsidy.js，不在本檔；
-# 法規修正時請一併更新 SUBSIDY_BASIS 的版本日期，讓頁面標示與資料一致。
+# ── 404 ────────────────────────────────────────────────
 
-SUBSIDY_BASIS = "115.07.01 施行版本"
-SUBSIDY_UPDATED = "115.08.30"
+def build_404_page():
+    main = """<section class="intro-subhero">
+  <div class="intro-container">
+    <h1>Page not found</h1>
+    <p>The page you are looking for has moved or no longer exists.</p>
+  </div>
+</section>
 
-
-def build_subsidy_page():
-    """長照輔具補助試算頁：試算金額並產生台南市格式之給付證明暨契約書。廠商資料（名稱／地址／代表人）刻意不預設帶入，由使用者輸入後存於自己瀏覽器的 localStorage；本站原始碼為公開 repo，不放公司資料。
-    """
-    bc = [("首頁", "/"), ("長照輔具補助試算", None)]
-
-    main = f"""    <div class="cat-section">
-      <div class="cat-container">
-        {breadcrumb(bc)}
-        <div class="sub-wrap">
-
-          <header class="sub-intro">
-            <h1>台南長照輔具補助試算</h1>
-            <label class="sub-kh"><input type="checkbox" id="sbKaohsiung"> 高雄購買（Word 檔「此致」改為「高雄 縣（市）政府」）</label>
-            <p>依中央「長期照顧服務申請及給付辦法」試算長照輔具及居家無障礙環境改善服務（第一組 E、F 碼）的購買與修繕補助金額，並可產生台南市格式的「長照輔具服務給付證明暨契約書」Word 檔。</p>
-            <div class="sub-basis">
-              <span>第一組 E、F 碼</span>
-              <span>每 3 年 4 萬元額度</span>
-              <span>依據 {SUBSIDY_BASIS}</span>
-              <span>資料更新 {SUBSIDY_UPDATED}</span>
-            </div>
-          </header>
-
-          <section class="sub-card">
-            <h2>申請資料</h2>
-            <div class="sub-grid sub-g3">
-              <div>
-                <label for="sbName">申請人姓名</label>
-                <input id="sbName" placeholder="請輸入申請人姓名">
-              </div>
-              <div>
-                <label for="sbId">身分證字號（選填）</label>
-                <input id="sbId" placeholder="未填則印空白欄">
-              </div>
-              <div>
-                <label for="sbTel">聯絡電話（選填）</label>
-                <input id="sbTel" placeholder="未填則印空白欄">
-              </div>
-              <div>
-                <label for="sbCopay">部分負擔類別</label>
-                <select id="sbCopay">
-                  <option value="0">第一類　低收入戶（部分負擔 0%）</option>
-                  <option value="0.1">第二類　中低收入戶（部分負擔 10%）</option>
-                  <option value="0.3" selected>第三類　一般戶（部分負擔 30%）</option>
-                </select>
-              </div>
-              <div>
-                <label for="sbQuota">本次可用給付額度（元）</label>
-                <input id="sbQuota" type="number" min="0" step="1" value="40000">
-              </div>
-              <div>
-                <label for="sbY">證明書日期（民國）</label>
-                <div class="sub-grid sub-g3" style="gap:6px">
-                  <input id="sbY" type="number" aria-label="年" placeholder="年">
-                  <input id="sbM" type="number" aria-label="月" placeholder="月">
-                  <input id="sbD" type="number" aria-label="日" placeholder="日">
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <section class="sub-card">
-            <h2>
-              <span>廠商資料（乙方）</span>
-              <button type="button" class="sub-btn-link" id="sbVendorClear">清除已儲存的廠商資料</button>
-            </h2>
-            <div class="sub-grid sub-g3">
-              <div>
-                <label for="sbVendorName">廠商名稱</label>
-                <input id="sbVendorName" placeholder="販售或修繕之單位名稱">
-              </div>
-              <div>
-                <label for="sbVendorAddr">地址</label>
-                <input id="sbVendorAddr" placeholder="廠商地址">
-              </div>
-              <div>
-                <label for="sbVendorRep">代表人</label>
-                <input id="sbVendorRep" placeholder="代表人姓名">
-              </div>
-            </div>
-          </section>
-
-          <section class="sub-card">
-            <h2>購買／修繕明細</h2>
-            <div id="sbRows"></div>
-            <button type="button" class="sub-btn-add" id="sbAdd">＋ 新增明細</button>
-          </section>
-
-          <section class="sub-card">
-            <h2>試算結果</h2>
-            <div class="sub-stats">
-              <div class="sub-stat"><div class="k">購買總金額</div><div class="v" id="sbSumPrice">0 元</div></div>
-              <div class="sub-stat sub-stat-gov"><div class="k">申請給付金額（政府）</div><div class="v" id="sbSumGov">0 元</div></div>
-              <div class="sub-stat sub-stat-self"><div class="k">民眾部分負擔（含超額）</div><div class="v" id="sbSumSelf">0 元</div></div>
-              <div class="sub-stat sub-stat-over"><div class="k">其中超額自費</div><div class="v" id="sbSumOver">0 元</div></div>
-            </div>
-            <div class="sub-stats" style="margin-top:12px">
-              <div class="sub-stat"><div class="k">本次扣除長照額度</div><div class="v" id="sbSumUse">0 元</div></div>
-              <div class="sub-stat"><div class="k">剩餘給付額度</div><div class="v" id="sbSumLeft">0 元</div></div>
-            </div>
-            <div class="sub-note" id="sbWarn" hidden></div>
-
-            <div class="sub-actions">
-              <button type="button" class="sub-btn-main" id="sbWord"
-                      data-template="/assets/templates/certificate-template.json?v={SUBSIDY_ASSET_VERSION}">下載 Word 版給付證明</button>
-            </div>
-            <div class="sub-note" id="sbMsg" hidden></div>
-          </section>
-
-          <p class="sub-disclaimer">
-            <strong>計算依據</strong>：給付項目、購置價格上限與最低使用年限依「長期照顧服務申請及給付辦法」附表四；部分負擔比率依同辦法附表五，E、F 碼為第一類 0%、第二類 10%、第三類 30%，金額小數點後無條件捨去。長照額度以給付價格（含部分負擔）扣除。<br>
-            本試算工具由{SITE_NAME_FULL}自行製作，<strong>非中央機關或台南市政府提供之系統</strong>，僅供初步試算與作業參考。實際給付金額以主管機關核定為準；送件前請以衛生局最新公告之表單格式為準。<br>
-            填寫內容僅在您的瀏覽器中計算，不會上傳。試算有疑問歡迎來電
-            <a href="tel:{PHONE_TEL}">{PHONE_DISPLAY}</a> 洽詢。
-          </p>
-
-        </div>
-      </div>
+<section class="intro-section">
+  <div class="intro-container">
+    <div class="home-cta">
+      <a class="btn-hero-primary" href="/">Back to home</a>
+      <a class="btn-hero-outline" href="/products/">Browse products</a>
     </div>
-"""
-
-    desc = ("台南長照輔具補助試算：依長期照顧服務申請及給付辦法附表四、附表五，"
-            "試算輔具購置與居家無障礙環境改善的給付金額、民眾部分負擔與超額自費，"
-            "並可產生台南市格式的長照輔具服務給付證明暨契約書。")
-    jsonld = {
-        "@context": "https://schema.org",
-        "@graph": [
-            {
-                "@type": "WebApplication",
-                "name": "台南長照輔具補助試算",
-                "url": BASE_URL + "/subsidy/",
-                "applicationCategory": "FinanceApplication",
-                "operatingSystem": "Web",
-                "description": desc,
-                "offers": {"@type": "Offer", "price": "0",
-                           "priceCurrency": "TWD"},
-            },
-            breadcrumb_jsonld(bc),
-        ],
-    }
-    html_out = render_page(
-        title=f"台南長照輔具補助試算 — {SITE_NAME}",
-        description=desc,
-        path="subsidy/",
-        og_type="website",
-        og_image=f"{BASE_URL}/{LOGO}",
-        jsonld=jsonld,
-        main_html=main,
-        extra_head=(f'\n  <link rel="stylesheet" '
-                    f'href="/assets/css/subsidy.css?v={CSS_VERSION}">'),
-        extra_js=f'  <script src="/assets/js/subsidy.js?v={SUBSIDY_ASSET_VERSION}"></script>\n',
+  </div>
+</section>"""
+    return render_page(
+        title=f"Page not found — {SETTINGS['short_name']}",
+        description="The page you are looking for could not be found.",
+        path="404.html", main_html=main, noindex=True,
     )
-    out = ROOT / "subsidy" / "index.html"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html_out, encoding="utf-8")
 
 
-def build_sitemap(products, brand_slugs=(), articles=()):
-    today = date.today().isoformat()
-    paths = ["", "category/", "rental/", "about/", "subsidy/", "articles/"]
-    paths += [f"category/{c}/" for c in CATEGORY_NAMES]
-    paths += [f"category/{c}/{sub}/"
-              for c in CATEGORY_NAMES for sub in NAV_SUBS.get(c, [])]
-    paths += [f"brand/{s}/" for s in brand_slugs]
-    paths += [f"product/{p['slug']}/" for p in products]
-    paths += [f"articles/{a['slug']}/" for a in articles]
-    entries = "\n".join(
-        f"  <url>\n    <loc>{BASE_URL}{url_path(p) if p else '/'}</loc>\n"
-        f"    <lastmod>{today}</lastmod>\n  </url>"
-        for p in paths)
-    xml = ('<?xml version="1.0" encoding="UTF-8"?>\n'
-           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-           f"{entries}\n</urlset>\n")
-    (ROOT / "sitemap.xml").write_text(xml, encoding="utf-8")
+# ── sitemap / robots ────────────────────────────────────
+
+def build_sitemap(products, articles):
+    today = datetime.now(TAIPEI).date().isoformat()
+    urls = [("", "1.0"), ("products/", "0.9"), ("about/", "0.7"),
+            ("contact/", "0.8"), ("articles/", "0.6")]
+    urls += [(f"category/{c['slug']}/", "0.8") for c in CATEGORIES]
+    urls += [(p["url"].lstrip("/"), "0.6") for p in products]
+    urls += [(a["url"].lstrip("/"), "0.5") for a in articles]
+    entries = "".join(
+        f"  <url>\n    <loc>{BASE_URL}/{quote(u)}</loc>\n"
+        f"    <lastmod>{today}</lastmod>\n    <priority>{p}</priority>\n  </url>\n"
+        for u, p in urls)
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            f'{entries}</urlset>\n')
 
 
 def build_robots():
-    """robots.txt：全站開放，並指出 sitemap 位置讓搜尋引擎自己找得到。"""
-    txt = ("User-agent: *\n"
-           "Allow: /\n\n"
-           f"Sitemap: {BASE_URL}/sitemap.xml\n")
-    (ROOT / "robots.txt").write_text(txt, encoding="utf-8")
-
-
-def build_search_index(products):
-    index = {
-        "products": [
-            {
-                "name": p["name"],
-                "brand": p["brand"],
-                "category": p["category"],
-                "subcategory": p["subcategory"],
-                "offering": p["offering"],
-                "rentable": p["rentable"],
-                "subsidy": p["subsidy"],
-                "price": p["price"],
-                "price_text": p["price_text"],
-                "url": p["url"],
-                "image": url_path(cover_of(p)),
-            }
-            for p in products
-        ]
-    }
-    out = ROOT / "catalog" / "search-index.json"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(index, ensure_ascii=False, indent=2),
-                   encoding="utf-8")
+    return f"User-agent: *\nAllow: /\n\nSitemap: {BASE_URL}/sitemap.xml\n"
 
 
 # ── 主流程 ──────────────────────────────────────────────
 
-def sync_about_chrome():
-    """about/index.html 為手刻頁面，頁首/頁尾會隨模板演進而過期；
-    每次建置時把該頁的 header（含行動版選單）與 footer 換成共用模板，
-    內文（main 區塊）維持手刻內容不動。"""
-    path = ROOT / "about" / "index.html"
-    if not path.is_file():
-        return
-    text = path.read_text(encoding="utf-8")
-
-    # 頁首：<header class="intro-header"> 起，到行動版選單的 </nav> 止
-    h_start = text.find('<header class="intro-header">')
-    mob = text.find('intro-nav-mobile', h_start)
-    h_end = text.find("</nav>", mob)
-    if h_start == -1 or mob == -1 or h_end == -1:
-        print("⚠️  about/index.html 頁首錨點未找到，略過同步", file=sys.stderr)
-        return
-    h_end += len("</nav>")
-    text = text[:h_start] + page_header("/about/").strip() + text[h_end:]
-
-    # 頁尾：<footer class="intro-footer"> 到 </footer>
-    f_start = text.find('<footer class="intro-footer">')
-    f_end = text.find("</footer>", f_start)
-    if f_start == -1 or f_end == -1:
-        print("⚠️  about/index.html 頁尾錨點未找到，略過同步", file=sys.stderr)
-        return
-    f_end += len("</footer>")
-    text = text[:f_start] + PAGE_FOOTER.strip() + text[f_end:]
-
-    # 導覽 JS：以 'var hamburger' 所在的 <script> 區塊為錨點，換成 NAV_JS
-    j_anchor = text.find("var hamburger = document.getElementById")
-    if j_anchor != -1:
-        j_start = text.rfind("<script>", 0, j_anchor)
-        j_end = text.find("</script>", j_anchor)
-        if j_start != -1 and j_end != -1:
-            j_end += len("</script>")
-            text = text[:j_start] + NAV_JS.strip() + text[j_end:]
-
-    # GA4：手刻頁不經 render_page，追蹤碼與事件 JS 得在這裡補上，否則會漏掉
-    # 這一頁的流量。已存在就整段換掉，維持與模板同步。
-    ga_start = text.find("<!-- Google tag (gtag.js) -->")
-    if ga_start != -1:
-        ga_end = text.find("</script>", text.find("gtag('config'", ga_start))
-        text = text[:ga_start] + GA_TAG.strip() + text[ga_end + len("</script>"):]
-    else:
-        text = text.replace("<title>", GA_TAG.strip() + "\n  <title>", 1)
-
-    if "PATTERNS[i][0].test(href)" not in text:
-        text = text.replace("</body>", GA_EVENTS_JS.rstrip() + "\n</body>", 1)
-
-    # 問答懸浮球：已存在就換成最新版本號，沒有就加在 </body> 前
-    text = re.sub(r'  <script src="/assets/js/rag-widget\.js[^>]*></script>\n', "", text)
-    text = text.replace("</body>", RAG_WIDGET_TAG + "</body>", 1)
-
-    # CSS 版本號同步（避免 about 頁拿到舊快取樣式）
-    text = re.sub(r'(href="/assets/css/[\w-]+\.css)(\?v=\w+)?"',
-                  rf'\1?v={CSS_VERSION}"', text)
-
-    path.write_text(text, encoding="utf-8")
-    print("   about/index.html 頁首頁尾與導覽 JS 已同步為共用模板")
-
-
-def sync_admin_scripts():
-    """後台 admin/index.html 載入的自製 JS 加上內容版本號。
-
-    GitHub Pages 會讓瀏覽器快取 JS 約 10 分鐘，不加版本號的話，改完
-    範例字或欄位規則後店員常常還看到舊版。須在 build_admin_preview_constants()
-    之後執行，版本號才涵蓋最新的常數檔。
-    """
-    path = ROOT / "admin" / "index.html"
-    if not path.is_file():
-        return
-    version = _content_hash("admin/" + f for f in (
-        "preview.js", "preview-constants.js", "field-examples.js", "field-rules.js"))
-    text = path.read_text(encoding="utf-8")
-    text = re.sub(r'src="((?:preview|field-examples|field-rules)\.js)(\?v=\w+)?"',
-                  rf'src="\1?v={version}"', text)
-    path.write_text(text, encoding="utf-8")
+GENERATED_DIRS = ["category", "product", "products", "about", "contact",
+                  "articles", "catalog", "brand", "rental", "subsidy"]
 
 
 def main():
-    # Windows 主控台預設 cp950，直接印中文／emoji 會 UnicodeEncodeError
-    for stream in (sys.stdout, sys.stderr):
-        if hasattr(stream, "reconfigure"):
-            stream.reconfigure(encoding="utf-8", errors="replace")
-
-    # 確保無圖商品的預設圖存在
-    placeholder = ROOT / PLACEHOLDER
-    if not placeholder.is_file():
-        placeholder.parent.mkdir(parents=True, exist_ok=True)
-        placeholder.write_text(PLACEHOLDER_SVG, encoding="utf-8")
-
-    brands = load_brands()
-    products = load_products(brands)
+    products = load_products()
     articles = load_articles()
-    print(f"讀取 {len(products)} 項已發布商品、{len(brands)} 個品牌、{len(articles)} 篇文章")
 
-    NAV_SUBS.update(compute_nav_subs(products))
+    for name in GENERATED_DIRS:
+        path = ROOT / name
+        if path.exists():
+            shutil.rmtree(path)
 
-    # 重建產出目錄（皆為純產生內容，可安全清除）
-    for d in ("catalog", "category", "product", "rental", "brand", "subsidy",
-              "articles"):
-        shutil.rmtree(ROOT / d, ignore_errors=True)
+    (ROOT / "index.html").write_text(build_home_page(products), encoding="utf-8")
+    (ROOT / "products").mkdir(exist_ok=True)
+    (ROOT / "products" / "index.html").write_text(build_products_page(products), encoding="utf-8")
+    (ROOT / "about").mkdir(exist_ok=True)
+    (ROOT / "about" / "index.html").write_text(build_about_page(), encoding="utf-8")
+    (ROOT / "contact").mkdir(exist_ok=True)
+    (ROOT / "contact" / "index.html").write_text(build_contact_page(), encoding="utf-8")
+    (ROOT / "articles").mkdir(exist_ok=True)
+    (ROOT / "articles" / "index.html").write_text(build_articles_page(articles), encoding="utf-8")
+    (ROOT / "404.html").write_text(build_404_page(), encoding="utf-8")
+    (ROOT / "sitemap.xml").write_text(build_sitemap(products, articles), encoding="utf-8")
+    (ROOT / "robots.txt").write_text(build_robots(), encoding="utf-8")
 
-    build_home_page(products)
-    build_catalog_redirect()
-    build_categories_page(products)
     build_category_pages(products)
-    build_subcategory_pages(products)
-    build_rental_page(products)
-    build_subsidy_page()
-    brand_slugs = build_brand_pages(products, brands)
     build_product_pages(products)
-    build_articles_page(articles)
-    build_article_pages(articles, products)
-    build_search_index(products)
-    build_sitemap(products, brand_slugs, articles)
-    build_robots()
-    sync_about_chrome()
-    build_admin_preview_constants()
-    sync_admin_scripts()
+    build_article_pages(articles)
 
-    rentable = sum(1 for p in products if p["rentable"])
-    pages = 5 + len(CATEGORIES) + len(brand_slugs) + len(products) + len(articles)
-    print(f"✅ 產生完成：{pages} 個頁面（首頁 + 1 分類總覽 + 1 租賃專區 + 1 補助試算 + "
-          f"1 文章列表 + {len(CATEGORIES)} 分類 + {len(brand_slugs)} 品牌 + "
-          f"{len(products)} 商品 + {len(articles)} 文章）、"
-          "sitemap.xml、search-index.json")
-    print(f"   其中可租賃 {rentable} 項")
+    print(f"Built: {len(products)} product page(s), {len(articles)} article(s), "
+          f"{len(CATEGORIES)} categories")
 
 
 if __name__ == "__main__":

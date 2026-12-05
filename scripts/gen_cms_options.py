@@ -3,98 +3,87 @@
 """
 gen_cms_options.py
 ──────────────────
-把 scripts/data/taxonomy.tsv 的分類階層同步到 admin/config.yml 的下拉選單。
+把 scripts/data/categories.json 的产品分类同步到 admin/config.yml 的下拉选单。
 
-分類階層只有一份真相來源（taxonomy.tsv）。後台設定檔的選項是產生物，
-不要手改——改了下次執行本腳本就會被覆蓋。
+分类只有一份真相来源（categories.json），后台设置档的选项是产出的，
+不要手改——改了下次执行本脚本就会被覆盖。
 
 用法：
-  python3 scripts/gen_cms_options.py            # 寫入 admin/config.yml
-  python3 scripts/gen_cms_options.py --check    # 只檢查是否同步（CI 用）
+  python3 scripts/gen_cms_options.py            # 写入 admin/config.yml
+  python3 scripts/gen_cms_options.py --check    # 只检查是否同步（CI 用）
 """
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TAXONOMY = ROOT / "scripts" / "data" / "taxonomy.tsv"
+CATEGORIES = ROOT / "scripts" / "data" / "categories.json"
 CONFIG = ROOT / "admin" / "config.yml"
 
-START = "# >>> TAXONOMY_OPTIONS_START"
-END = "# <<< TAXONOMY_OPTIONS_END"
+START = "# >>> CATEGORY_OPTIONS_START"
+END = "# <<< CATEGORY_OPTIONS_END"
 
 
-def load_taxonomy():
-    """回傳 [(主分類, 子分類), ...]，維持檔案中的順序。"""
-    if not TAXONOMY.is_file():
-        sys.exit(f"找不到分類階層檔：{TAXONOMY}")
-    pairs = []
-    for lineno, raw in enumerate(TAXONOMY.read_text(encoding="utf-8").splitlines(), 1):
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        parts = line.split("\t")
-        if len(parts) != 2:
-            sys.exit(f"{TAXONOMY.name} 第 {lineno} 行格式錯誤：{raw}")
-        cat, sub = (p.strip() for p in parts)
-        if (cat, sub) in pairs:
-            sys.exit(f"{TAXONOMY.name} 第 {lineno} 行重複：{cat}/{sub}")
-        pairs.append((cat, sub))
-    return pairs
+def load_categories():
+    if not CATEGORIES.is_file():
+        sys.exit(f"找不到分类档：{CATEGORIES}")
+    data = json.loads(CATEGORIES.read_text(encoding="utf-8"))
+    seen = set()
+    for cat in data:
+        for key in ("slug", "name", "description"):
+            if not str(cat.get(key, "")).strip():
+                sys.exit(f"{CATEGORIES.name}：有分类缺少 {key}")
+        if cat["slug"] in seen:
+            sys.exit(f"{CATEGORIES.name}：分类 slug 重复：{cat['slug']}")
+        seen.add(cat["slug"])
+    return data
 
 
-def render_options(pairs, indent=8):
-    """產生 Decap/Sveltia select 的 options 區塊。"""
+def render_options(categories, indent=8):
     pad = " " * indent
     lines = [f"{pad}options:"]
-    current = None
-    for cat, sub in pairs:
-        if cat != current:
-            lines.append(f"{pad}  # {cat}")
-            current = cat
-        # label 用「›」呈現階層，value 用「/」讓建置腳本切開
-        lines.append(f'{pad}  - {{ label: "{cat} › {sub}", value: "{cat}/{sub}" }}')
+    for cat in categories:
+        lines.append(f'{pad}  - {{ label: "{cat["name"]}", value: "{cat["slug"]}" }}')
     return "\n".join(lines)
 
 
 def splice(text, block):
-    """把 block 換進 config.yml 的標記區間。"""
     lines = text.split("\n")
     try:
         i = next(n for n, l in enumerate(lines) if START in l)
         j = next(n for n, l in enumerate(lines) if END in l)
     except StopIteration:
-        sys.exit(f"{CONFIG.name} 找不到 {START} / {END} 標記")
+        sys.exit(f"{CONFIG.name} 找不到 {START} / {END} 标记")
     if j <= i:
-        sys.exit(f"{CONFIG.name} 的標記順序顛倒")
+        sys.exit(f"{CONFIG.name} 的标记顺序颠倒")
     return "\n".join(lines[:i + 1] + block.split("\n") + lines[j:])
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true",
-                    help="只檢查是否同步，不寫檔（不同步時以非零結束碼離開）")
+                    help="只检查是否同步，不写档（不同步时以非零结束码离开）")
     args = ap.parse_args()
 
-    pairs = load_taxonomy()
+    categories = load_categories()
     current = CONFIG.read_text(encoding="utf-8")
-    updated = splice(current, render_options(pairs))
+    updated = splice(current, render_options(categories))
 
-    cats = len({c for c, _ in pairs})
     if args.check:
         if current != updated:
-            print("❌ admin/config.yml 的分類選項與 taxonomy.tsv 不同步，"
-                  "請執行 python scripts/gen_cms_options.py", file=sys.stderr)
+            print("admin/config.yml 的分类选项与 categories.json 不同步，"
+                  "请执行 python scripts/gen_cms_options.py", file=sys.stderr)
             return 1
-        print(f"✅ 已同步（{cats} 主分類 / {len(pairs)} 子分類）")
+        print(f"已同步（{len(categories)} 个分类）")
         return 0
 
     if current == updated:
-        print(f"選項已是最新（{cats} 主分類 / {len(pairs)} 子分類），未變更")
+        print(f"选项已是最新（{len(categories)} 个分类），未变更")
         return 0
     CONFIG.write_text(updated, encoding="utf-8")
-    print(f"✅ 已更新 admin/config.yml：{cats} 主分類 / {len(pairs)} 子分類")
+    print(f"已更新 admin/config.yml：{len(categories)} 个分类")
     return 0
 
 

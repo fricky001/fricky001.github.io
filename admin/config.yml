@@ -1,41 +1,32 @@
-# ============================================================
-# 東光醫療器材 — Sveltia CMS 商品管理後台設定
-# Sveltia CMS 相容 Decap CMS 設定格式（本檔即採用該語法）
+﻿# ============================================================
+# 森拓实业（Yongchun Centor Trading Co., Ltd）官网后台设置
+# Sveltia CMS，兼容 Decap CMS 配置格式
 # ============================================================
 
-# 登入由 Sveltia CMS Additions（自架的 Cloudflare Worker）處理，它在每次請求
-# 都會檢查瀏覽器送出的 Origin 是否在「Allowed Domains」清單裡。不在清單的網域
-# 會直接收到 403（而且沒有 CORS 標頭），後台只會顯示「無法連線 Sveltia CMS
-# Additions」——換網域後最容易踩到的就是這一條，補救步驟見
-# docs/後台部署設定.md 第 2 節。
-#
-# 註：Sveltia CMS 已不支援 local_backend（會出現「未定義選項」警告），故不設定；
-# 本機開發時一樣要登入，並把 localhost 加進 Allowed Domains。
+# 登录由 Sveltia CMS Additions（自架的 Cloudflare Worker）处理，它在每次请求
+# 都会检查浏览器送出的 Origin 是否在「Allowed Domains」清单里。不在清单的域名
+# 会直接收到 403（而且没有 CORS 头），后台只显示「无法连接 Sveltia CMS Additions」。
+# 换域名后一定要把新域名加进清单，步骤见 docs/後台部署設定.md 第 2 节。
 
 backend:
   name: github
-  # repo 已由 dongguang-medical.github.io 更名為 fricky001.github.io。
-  # 寫舊名稱雖然多半靠 GitHub 的轉址還能讀，但儲存檔案時容易失敗，要寫對。
   repo: fricky001/fricky001.github.io
   branch: main
-  # auth_type: additions → 登入、使用者與權限都交給 Sveltia CMS Additions。
-  # base_url 必須是 Worker 自己的網址（只填根網址，不含 /v1、不加結尾斜線）；
-  # 填成網站的網域會 404，因為那些路徑不存在於 GitHub Pages。
+  # base_url 必须填 Worker 自己的网址（只填根网址，不含 /v1，不加结尾斜线）
   auth_type: additions
   base_url: https://sveltia-cms-additions.1208558581.workers.dev
 
-# 網站資訊（後台右上角可快速開啟正式網站）
+# 网站信息（后台右上角可快速打开正式网站）
 site_url: https://www.centorindustry.com
 display_url: https://www.centorindustry.com
 
-# 圖片上傳位置
-media_folder: assets/uploads        # 存進 repo 的實際資料夾
-public_folder: /assets/uploads      # 網頁上引用的公開路徑
+# 图片上传位置
+media_folder: assets/uploads        # 存进 repo 的实际文件夹
+public_folder: /assets/uploads      # 网页上引用的公开路径
 
-# 上傳時在瀏覽器裡先把照片縮小、轉成 WebP 再存進 repo：手機原圖動輒 3～5MB，
-# git 會永遠留著每個版本，不先壓小 repo 會越長越大。最長邊 1600px 足夠商品圖庫與文章；
-# 比這小的不會被放大。iPhone 的 HEIC 也會一併轉成網頁看得到的格式。
-# 只列 JPEG／PNG／HEIC：用 raster_image 會連 GIF 也轉，動圖就不會動了。
+# 上传时在浏览器里先把照片缩小、转成 WebP 再存进 repo：
+# 手机原图动辄 3～5MB，git 会永远留着每个版本，不先压小 repo 会越来越长。
+# 最长边 1600px 足够产品图；比这小的不会被放大。
 media_libraries:
   default:
     config:
@@ -44,296 +35,110 @@ media_libraries:
         png: { format: webp, quality: 80, width: 1600, height: 1600 }
         heic: { format: webp, quality: 80, width: 1600, height: 1600 }
 
-# 檔名（slug）產生規則：保留中文、去除重音符號。
-# 只影響後台新增項目時的檔名：商品用下方的「日期＋亂數」樣板，本來就是英數；
-# 品牌用名稱當檔名，中文名稱就是中文代碼（品牌頁網址 /brand/均佳/），
-# 英文名稱會轉成小寫連字號（AnsCare → anscare）。上傳照片的檔名不受影響
-# （照片要另開 slugify_filename 才會套用這裡）。
+# 文件名规则：产品用英文名称自动产生网址（Paper Cup 12oz → paper-cup-12oz），
+# 文章用「日期＋随机码」，标题改了网址也不会变。
 slug:
-  encoding: unicode
+  encoding: ascii
   clean_accents: true
   sanitize_replacement: "-"
 
 collections:
+  # ── 产品 ────────────────────────────────────────────────
   - name: products
-    label: 商品
-    label_singular: 商品
+    label: 产品
+    label_singular: 产品
     folder: content/products
-    create: true
-    delete: true
-    format: frontmatter        # YAML frontmatter + Markdown 內文
-    extension: md
-    identifier_field: name
-    summary: "{{name}}｜{{taxonomy}}"
-    sortable_fields: [name, taxonomy, price]
-    view_filters:
-      - label: 尚未上架
-        field: published
-        pattern: false
-    # 檔名樣板：日期 + 短亂數 ID，保證是英文/數字檔名，
-    # 不會因中文商品名產生中文檔名（{{uuid_short}} 為 Sveltia 支援的標籤）
-    slug: "{{year}}{{month}}{{day}}-{{uuid_short}}"
-    # 編輯時右半邊即時預覽網站上的商品頁（樣板在 admin/preview.js）
-    editor:
-      preview: true
-    fields:
-      - label: 名稱
-        name: name
-        widget: string
-        required: true
-
-      # 品牌改為關聯欄位：只能從「品牌」清單挑選，打不出錯字。
-      # 存的是品牌的代碼（品牌檔名），品牌改名不影響已掛上的商品
-      - label: 品牌
-        name: brand
-        widget: relation
-        collection: brands
-        search_fields: [name]
-        display_fields: [name]
-        value_field: "{{slug}}"
-        required: false
-
-      # 主分類與子分類合併為單一欄位，避免選出「行動輔具＋氣墊床」這種
-      # 不存在的組合。下拉可直接打字篩選：輸入「行動」只剩該類、輸入
-      # 「氣墊」直接命中。
-      # ⚠️ 以下選項由 scripts/data/taxonomy.tsv 產生，請勿手改。
-      #    新增子分類請改該檔案後執行：python scripts/gen_cms_options.py
-      - label: 分類
-        name: taxonomy
-        widget: select
-        required: true
-        # >>> TAXONOMY_OPTIONS_START
-        options:
-          # 行動輔具
-          - { label: "行動輔具 › 拐杖", value: "行動輔具/拐杖" }
-          - { label: "行動輔具 › 輪椅", value: "行動輔具/輪椅" }
-          - { label: "行動輔具 › 輪椅配件", value: "行動輔具/輪椅配件" }
-          - { label: "行動輔具 › 輪椅座墊", value: "行動輔具/輪椅座墊" }
-          - { label: "行動輔具 › 助行車", value: "行動輔具/助行車" }
-          - { label: "行動輔具 › 助行器", value: "行動輔具/助行器" }
-          - { label: "行動輔具 › 電動輪椅與代步車", value: "行動輔具/電動輪椅與代步車" }
-          - { label: "行動輔具 › 助行器配件", value: "行動輔具/助行器配件" }
-          # 臥床照護
-          - { label: "臥床照護 › 移位輔具", value: "臥床照護/移位輔具" }
-          - { label: "臥床照護 › 管路照護用品", value: "臥床照護/管路照護用品" }
-          - { label: "臥床照護 › 約束與安全帶", value: "臥床照護/約束與安全帶" }
-          - { label: "臥床照護 › 電動照護床", value: "臥床照護/電動照護床" }
-          - { label: "臥床照護 › 氣墊床", value: "臥床照護/氣墊床" }
-          - { label: "臥床照護 › 口腔照護", value: "臥床照護/口腔照護" }
-          - { label: "臥床照護 › 床邊配件", value: "臥床照護/床邊配件" }
-          - { label: "臥床照護 › 照護衣物", value: "臥床照護/照護衣物" }
-          - { label: "臥床照護 › 床墊", value: "臥床照護/床墊" }
-          - { label: "臥床照護 › 手搖照護床", value: "臥床照護/手搖照護床" }
-          - { label: "臥床照護 › 擺位枕", value: "臥床照護/擺位枕" }
-          - { label: "臥床照護 › 離床警報器", value: "臥床照護/離床警報器" }
-          # 衛浴與居家安全
-          - { label: "衛浴與居家安全 › 便盆椅", value: "衛浴與居家安全/便盆椅" }
-          - { label: "衛浴與居家安全 › 沐浴清潔用品", value: "衛浴與居家安全/沐浴清潔用品" }
-          - { label: "衛浴與居家安全 › 洗澡椅", value: "衛浴與居家安全/洗澡椅" }
-          - { label: "衛浴與居家安全 › 起身與防跌輔具", value: "衛浴與居家安全/起身與防跌輔具" }
-          - { label: "衛浴與居家安全 › 便盆椅配件", value: "衛浴與居家安全/便盆椅配件" }
-          - { label: "衛浴與居家安全 › 無障礙改善", value: "衛浴與居家安全/無障礙改善" }
-          # 呼吸照護
-          - { label: "呼吸照護 › 氧氣製造機", value: "呼吸照護/氧氣製造機" }
-          - { label: "呼吸照護 › 製氧機配件", value: "呼吸照護/製氧機配件" }
-          - { label: "呼吸照護 › 噴霧器", value: "呼吸照護/噴霧器" }
-          - { label: "呼吸照護 › 抽痰機", value: "呼吸照護/抽痰機" }
-          - { label: "呼吸照護 › 洗鼻器", value: "呼吸照護/洗鼻器" }
-          - { label: "呼吸照護 › 洗鼻器配件", value: "呼吸照護/洗鼻器配件" }
-          - { label: "呼吸照護 › 陽壓呼吸器配件", value: "呼吸照護/陽壓呼吸器配件" }
-          - { label: "呼吸照護 › 抽痰機耗材", value: "呼吸照護/抽痰機耗材" }
-          - { label: "呼吸照護 › 睡眠輔助", value: "呼吸照護/睡眠輔助" }
-          - { label: "呼吸照護 › 拍痰器", value: "呼吸照護/拍痰器" }
-          - { label: "呼吸照護 › 陽壓呼吸器", value: "呼吸照護/陽壓呼吸器" }
-          - { label: "呼吸照護 › 氧氣用品", value: "呼吸照護/氧氣用品" }
-          - { label: "呼吸照護 › 噴霧器配件", value: "呼吸照護/噴霧器配件" }
-          - { label: "呼吸照護 › 吸鼻器", value: "呼吸照護/吸鼻器" }
-          # 健康量測
-          - { label: "健康量測 › 血壓計", value: "健康量測/血壓計" }
-          - { label: "健康量測 › 血糖機", value: "健康量測/血糖機" }
-          - { label: "健康量測 › 體溫計", value: "健康量測/體溫計" }
-          - { label: "健康量測 › 體重與體脂計", value: "健康量測/體重與體脂計" }
-          - { label: "健康量測 › 血壓計配件", value: "健康量測/血壓計配件" }
-          - { label: "健康量測 › 血氧濃度計", value: "健康量測/血氧濃度計" }
-          - { label: "健康量測 › 體溫計配件", value: "健康量測/體溫計配件" }
-          # 復健理療
-          - { label: "復健理療 › 復健器材", value: "復健理療/復健器材" }
-          - { label: "復健理療 › 護具", value: "復健理療/護具" }
-          - { label: "復健理療 › 熱敷墊", value: "復健理療/熱敷墊" }
-          - { label: "復健理療 › 電療機", value: "復健理療/電療機" }
-          - { label: "復健理療 › 紅外線治療儀", value: "復健理療/紅外線治療儀" }
-          - { label: "復健理療 › 冷熱敷用品", value: "復健理療/冷熱敷用品" }
-          - { label: "復健理療 › 復健鞋", value: "復健理療/復健鞋" }
-          - { label: "復健理療 › 超音波治療儀", value: "復健理療/超音波治療儀" }
-          # 照護耗材
-          - { label: "照護耗材 › 敷料與人工皮", value: "照護耗材/敷料與人工皮" }
-          - { label: "照護耗材 › 成人紙尿褲", value: "照護耗材/成人紙尿褲" }
-          - { label: "照護耗材 › 紗布棉棒", value: "照護耗材/紗布棉棒" }
-          - { label: "照護耗材 › 看護墊", value: "照護耗材/看護墊" }
-          - { label: "照護耗材 › 紙尿片", value: "照護耗材/紙尿片" }
-          - { label: "照護耗材 › 血糖試紙與採血針", value: "照護耗材/血糖試紙與採血針" }
-          - { label: "照護耗材 › 口罩", value: "照護耗材/口罩" }
-          - { label: "照護耗材 › 手套", value: "照護耗材/手套" }
-          - { label: "照護耗材 › 醫用膠帶", value: "照護耗材/醫用膠帶" }
-          - { label: "照護耗材 › 消毒與清潔", value: "照護耗材/消毒與清潔" }
-          - { label: "照護耗材 › 造口與泌尿用品", value: "照護耗材/造口與泌尿用品" }
-          # 營養保健
-          - { label: "營養保健 › 成人營養補充", value: "營養保健/成人營養補充" }
-          - { label: "營養保健 › 特殊配方營養", value: "營養保健/特殊配方營養" }
-          - { label: "營養保健 › 血糖管理營養", value: "營養保健/血糖管理營養" }
-          # 其他
-          - { label: "其他 › 診所與醫護設備", value: "其他/診所與醫護設備" }
-          - { label: "其他 › 居家生活用品", value: "其他/居家生活用品" }
-          - { label: "其他 › 急救器材", value: "其他/急救器材" }
-          - { label: "其他 › 醫療器械", value: "其他/醫療器械" }
-          - { label: "其他 › 診療床", value: "其他/診療床" }
-        # <<< TAXONOMY_OPTIONS_END
-
-      - label: 照片
-        name: images
-        widget: list
-        required: false
-        label_singular: 照片
-        hint: 第一張會作為封面。建議每張 500KB 以內。
-        field:
-          label: 照片
-          name: image
-          widget: image
-
-      - label: 規格
-        name: specs
-        widget: list
-        required: false
-        label_singular: 規格
-        summary: "{{fields.label}}：{{fields.value}}"
-        fields:
-          - label: 項目
-            name: label
-            widget: string
-          - label: 數值
-            name: value
-            widget: string
-
-      - label: 說明
-        name: body
-        widget: markdown
-        required: false
-
-      # 法定標示整段收在這裡，不要混進商品說明。販售藥商（東光自己）的資訊
-      # 由產生器自動附在下方，不必寫在這裡。
-      - label: 法定標示
-        name: regulatory
-        widget: text
-        required: false
-
-      # 像蝦皮的「開啟商品規格」：關著只看到價格，打開才換成規格與價格清單。
-      # 欄位的顯示／隱藏由 admin/field-rules.js 依這個開關切換（Sveltia 沒有條件顯示設定）；
-      # 產生器也照這個開關走，關著時不採用規格清單裡殘留的價格。
-      - label: 多種價格
-        name: has_variants
-        widget: boolean
-        default: false
-
-      # 只填數字，網站上的「NT$」與千分位由產生器加。存成數字後台才排得動序，
-      # 存字串的話「NT$12,800」會排在「NT$170」前面。
-      - label: 價格
-        name: price
-        widget: number
-        value_type: int
-        min: 0
-        required: false
-
-      # 多規格商品：一列一個規格，各自綁自己的價格。網站顯示的價格區間
-      # （NT$450～630）由這份清單自動算出來。
-      - label: 規格與價格
-        name: variants
-        widget: list
-        required: false
-        label_singular: 規格
-        summary: "{{fields.label}}　NT${{fields.price}}"
-        fields:
-          - { label: 規格, name: label, widget: string }
-          - { label: 價格, name: price, widget: number, value_type: int, min: 0 }
-
-      # 租賃是「是／否」的性質，用開關比多選清單好按，也不會跟提供方式混在一起
-      - label: 可租賃
-        name: rentable
-        widget: boolean
-        default: false
-
-      - label: 租金
-        name: rental_price
-        widget: string
-        required: false
-
-      - label: 可申請補助
-        name: subsidy
-        widget: select
-        multiple: true
-        required: false
-        options:
-          - 長照2.0輔具補助
-          - 身障輔具補助
-
-      - label: 提供方式
-        name: offering
-        widget: select
-        multiple: true
-        required: true
-        default: [門市洽詢]
-        options:
-          - 線上選購
-          - 門市洽詢
-
-      # 只有「提供方式」勾了網購的商品才需要填，商品頁會據此顯示蝦皮購買按鈕
-      - label: 選購連結
-        name: shopee_url
-        widget: string
-        required: false
-        pattern:
-          - '^(https://shopee\.tw/.+)?$'
-          - 請填完整的蝦皮商品網址，需以 https://shopee.tw/ 開頭
-
-      - label: 上架顯示
-        name: published
-        widget: boolean
-        default: true
-
-      - label: 熱銷精選
-        name: featured
-        widget: boolean
-        default: false
-
-  # ── 品牌 ────────────────────────────────────────────────
-  # 商品的品牌欄位由此清單提供選項，避免打錯字。
-  # 代碼＝檔名，新增時由名稱自動產生且不顯示、之後也不再變動；它是商品指向品牌的
-  # 依據，也是品牌頁網址。名稱是網站上顯示的字，可隨時改。
-  - name: brands
-    label: 品牌
-    label_singular: 品牌
-    folder: content/brands
     create: true
     delete: true
     format: frontmatter
     extension: md
     identifier_field: name
-    summary: "{{name}}"
-    sortable_fields: [name]
-    slug:
-      template: "{{name}}"
-      editable: false
-    editor:
-      preview: false
+    summary: "{{name}}｜{{category}}"
+    sortable_fields: [name, category]
+    view_filters:
+      - label: 尚未上架
+        field: published
+        pattern: false
+    slug: "{{fields.name}}"
     fields:
-      - label: 品牌名稱
+      - label: 产品名称
         name: name
         widget: string
         required: true
-        hint: 顯示在網站上的名稱，可隨時修改
+        hint: 用英文填写，例如 Paper Cup 12 oz。
+
+      # 产品分类。选项由 scripts/data/categories.json 产生，
+      # 新增分类请改该文件后执行：python scripts/gen_cms_options.py
+      - label: 分类
+        name: category
+        widget: select
+        required: true
+        # >>> CATEGORY_OPTIONS_START
+        options:
+          - { label: "Paper Cups", value: "paper-cup" }
+          - { label: "Paper Bowls", value: "paper-bowl" }
+          - { label: "Paper Bags", value: "paper-bag" }
+          - { label: "Paper Ashtrays", value: "paper-ashtray" }
+          - { label: "Plastic Cups", value: "plastic-cup" }
+          - { label: "Plastic Fast Food Boxes", value: "plastic-fast-food-box" }
+          - { label: "Trash Bags", value: "trash-bag" }
+        # <<< CATEGORY_OPTIONS_END
+
+      - label: 产品图片
+        name: images
+        widget: list
+        required: false
+        label_singular: 图片
+        hint: 第一张作为列表封面。建议每张 500KB 以内。
+        field:
+          label: 图片
+          name: image
+          widget: image
+
+      - label: 简介
+        name: summary
+        widget: text
+        required: false
+        hint: 列表与搜索结果显示的一两句英文说明；留空会自动取内文第一段。
+
+      - label: 规格
+        name: specs
+        widget: list
+        required: false
+        label_singular: 规格
+        summary: "{{fields.label}}：{{fields.value}}"
+        fields:
+          - { label: 项目, name: label, widget: string }
+          - { label: 内容, name: value, widget: string }
+
+      - label: 包装方式
+        name: packaging
+        widget: string
+        required: false
+        hint: 例如 50 pcs/bag, 20 bags/carton。
+
+      - label: 起订量 MOQ
+        name: moq
+        widget: string
+        required: false
+        hint: 例如 10,000 pcs 或 Quoted to order。
+
+      - label: 详细说明
+        name: body
+        widget: markdown
+        required: false
+
+      - label: 上架显示
+        name: published
+        widget: boolean
+        default: true
+
+      - label: 首页推荐
+        name: featured
+        widget: boolean
+        default: false
 
   # ── 文章 ────────────────────────────────────────────────
-  # 網站「文章專區」（/articles/）的文章，由 scripts/build_catalog.py 產生頁面。
-  # 檔名同商品用「日期＋亂數」，標題改了網址也不會變。
   - name: articles
     label: 文章
     label_singular: 文章
@@ -346,48 +151,88 @@ collections:
     summary: "{{title}}"
     sortable_fields: [title]
     view_filters:
-      - label: 尚未發布
+      - label: 尚未发布
         field: published
         pattern: false
     slug: "{{year}}{{month}}{{day}}-{{uuid_short}}"
-    # 編輯時右半邊即時預覽網站上的文章頁（樣板在 admin/preview.js）
-    editor:
-      preview: true
     fields:
-      - label: 標題
+      - label: 标题
         name: title
         widget: string
         required: true
 
-      - label: 封面圖
+      - label: 封面图
         name: cover
         widget: image
         required: false
-        # 列表卡片的封面固定 4:3 置中裁切（catalog.css 的 .art-card-cover），尺寸建議照這個比例
-        hint: 建議尺寸 1200 × 900（橫式 4:3），500KB 以內。
+        hint: 建议尺寸 1200 × 900（横式 4:3），500KB 以内。
 
       - label: 摘要
         name: summary
         widget: text
         required: false
 
-      - label: 內文
+      - label: 正文
         name: body
         widget: markdown
         required: true
 
-      # 文章頁右欄的「相關商品」：照片、名稱、價格連到商品頁。存的是商品代碼（檔名）
-      - label: 相關商品
-        name: related_products
-        widget: relation
-        collection: products
-        search_fields: [name]
-        display_fields: [name]
-        value_field: "{{slug}}"
-        multiple: true
-        required: false
-
-      - label: 發布
+      - label: 发布
         name: published
         widget: boolean
         default: true
+
+  # ── 公司资料（全站页首、页尾、联络页共用） ──────────────
+  - name: company
+    label: 公司资料
+    label_singular: 公司资料
+    files:
+      - name: company
+        label: 公司资料
+        file: content/settings/company.yml
+        format: yaml
+        fields:
+          - label: 公司英文全名
+            name: name
+            widget: string
+            required: true
+            hint: 例如 Yongchun Centor Trading Co., Ltd
+          - label: 品牌简称
+            name: short_name
+            widget: string
+            required: true
+            hint: 显示在页首与页尾，例如 Centor
+          - label: 一句话说明
+            name: tagline
+            widget: string
+            required: false
+            hint: 显示在页首品牌名下方，例如 Disposable tableware supplier
+          - label: 电子邮箱
+            name: email
+            widget: string
+            required: false
+            hint: 填写后页首信息条、页尾与联络页会自动出现 email 链接
+          - label: 电话
+            name: phone
+            widget: string
+            required: false
+          - label: WhatsApp
+            name: whatsapp
+            widget: string
+            required: false
+          - label: 微信
+            name: wechat
+            widget: string
+            required: false
+          - label: 营业时间
+            name: hours
+            widget: string
+            required: false
+          - label: 公司地址
+            name: company_address
+            widget: text
+            required: false
+          - label: 工厂地址
+            name: factory_address
+            widget: text
+            required: false
