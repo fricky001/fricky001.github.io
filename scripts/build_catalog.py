@@ -75,6 +75,14 @@ CSS_VERSION = _content_hash([
     "assets/css/catalog.css",
 ])
 
+# 网站图示：档名不变，浏览器会把 favicon 缓存很久，所以在网址后面带内容杂凑
+ICON_VERSION = _content_hash([
+    "favicon.ico",
+    "icon-96.png",
+    "icon-192.png",
+    "apple-touch-icon.png",
+])
+
 
 def esc(s):
     return html.escape(str(s), quote=True)
@@ -619,10 +627,10 @@ def render_page(*, title, description, path, main_html, active_url="",
   <meta property="og:image" content="{og_image}">
   <meta property="og:url" content="{canonical}">
 
-  <link rel="icon" href="/favicon.ico" sizes="any">
-  <link rel="icon" type="image/png" sizes="96x96" href="/icon-96.png">
-  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="icon" href="/favicon.ico?v={ICON_VERSION}" sizes="any">
+  <link rel="icon" type="image/png" sizes="96x96" href="/icon-96.png?v={ICON_VERSION}">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v={ICON_VERSION}">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v={ICON_VERSION}">
 {jsonld_tag}  <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -740,7 +748,7 @@ def build_home_page(products):
         f'<div class="intro-value-text"><strong>{esc(t)}</strong><span>{esc(d)}</span></div></div>'
         for t, d in values)
 
-    stats = [("8", "Product lines"), ("2", "Company & factory sites"),
+    stats = [("8", "Product lines"), ("2", "Company & factory locations"),
              ("OEM", "Custom orders welcome"), ("FOB", "Export terms")]
     stats_html = "".join(
         f'<div class="intro-stat-card"><span class="intro-stat-num">{esc(n)}</span>'
@@ -1264,7 +1272,7 @@ def build_about_page():
       <div>
         <div class="intro-stats">
           <div class="intro-stat-card"><span class="intro-stat-num">8</span><span class="intro-stat-label">Core product lines</span></div>
-          <div class="intro-stat-card"><span class="intro-stat-num">2</span><span class="intro-stat-label">Company &amp; factory sites</span></div>
+          <div class="intro-stat-card"><span class="intro-stat-num">2</span><span class="intro-stat-label">Company &amp; factory locations</span></div>
           <div class="intro-stat-card"><span class="intro-stat-num">OEM</span><span class="intro-stat-label">Custom orders welcome</span></div>
           <div class="intro-stat-card"><span class="intro-stat-num">FOB</span><span class="intro-stat-label">Export terms</span></div>
         </div>
