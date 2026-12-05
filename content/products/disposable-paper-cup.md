@@ -3,6 +3,7 @@ name: Disposable Paper Cup
 category: paper-cup
 images:
   - /assets/uploads/09_6e7db72c8d2d0de3d7908fbbdda88444_EN.webp
+  - /assets/uploads/10_cb24047e41a8d15598bd09fb941a5b58_EN.webp
 summary: FU XIANG BAN offers 40-pack extra-thick, food-grade disposable paper cups with a colorful geometric design, perfect for both hot and cold beverages.
 specs:
   - label: Estimated Capacity
