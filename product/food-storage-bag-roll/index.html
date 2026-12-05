@@ -36,9 +36,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/css/design-system.css?v=27ff586e7a">
-  <link rel="stylesheet" href="/assets/css/intro.css?v=27ff586e7a">
-  <link rel="stylesheet" href="/assets/css/catalog.css?v=27ff586e7a">
+  <link rel="stylesheet" href="/assets/css/design-system.css?v=cea58ad969">
+  <link rel="stylesheet" href="/assets/css/intro.css?v=cea58ad969">
+  <link rel="stylesheet" href="/assets/css/catalog.css?v=cea58ad969">
 </head>
 <body>
 
@@ -75,19 +75,21 @@
   </header>
 
   <nav class="intro-nav-mobile" id="mobile-nav" aria-label="Mobile navigation">
+    <button type="button" class="intro-nav-mobile-close" aria-label="Close menu">×</button>
     <a href="/" onclick="closeMobileNav()">Home</a>
     <a href="/products/" onclick="closeMobileNav()">Products</a>
     <a href="/about/" onclick="closeMobileNav()">About</a>
     <a href="/contact/" onclick="closeMobileNav()">Contact</a>
     <a href="/articles/" onclick="closeMobileNav()">Articles</a>
-    <a href="/category/paper-cup/" onclick="closeMobileNav()">Paper Cups</a>
-    <a href="/category/paper-bowl/" onclick="closeMobileNav()">Paper Bowls</a>
-    <a href="/category/paper-bag/" onclick="closeMobileNav()">Paper Bags</a>
-    <a href="/category/paper-ashtray/" onclick="closeMobileNav()">Paper Ashtrays</a>
-    <a href="/category/plastic-cup/" onclick="closeMobileNav()">Plastic Cups</a>
-    <a href="/category/plastic-fast-food-box/" onclick="closeMobileNav()">Plastic Fast Food Boxes</a>
-    <a href="/category/trash-bag/" onclick="closeMobileNav()">Trash Bags</a>
-    <a href="/category/fresh-keeping-bag/" onclick="closeMobileNav()">Fresh-keeping Bags</a>
+    <div class="intro-nav-mobile-label">Product categories</div>
+    <a class="intro-nav-mobile-cat" href="/category/paper-cup/" onclick="closeMobileNav()">Paper Cups</a>
+    <a class="intro-nav-mobile-cat" href="/category/paper-bowl/" onclick="closeMobileNav()">Paper Bowls</a>
+    <a class="intro-nav-mobile-cat" href="/category/paper-bag/" onclick="closeMobileNav()">Paper Bags</a>
+    <a class="intro-nav-mobile-cat" href="/category/paper-ashtray/" onclick="closeMobileNav()">Paper Ashtrays</a>
+    <a class="intro-nav-mobile-cat" href="/category/plastic-cup/" onclick="closeMobileNav()">Plastic Cups</a>
+    <a class="intro-nav-mobile-cat" href="/category/plastic-fast-food-box/" onclick="closeMobileNav()">Plastic Fast Food Boxes</a>
+    <a class="intro-nav-mobile-cat" href="/category/trash-bag/" onclick="closeMobileNav()">Trash Bags</a>
+    <a class="intro-nav-mobile-cat" href="/category/fresh-keeping-bag/" onclick="closeMobileNav()">Fresh-keeping Bags</a>
   </nav>
 
   <main class="cat-main">
@@ -183,6 +185,8 @@ packing. Bags tear off the roll and keep food covered in the fridge or freezer.<
       mobileNav.classList.remove('open');
       hamburger.setAttribute('aria-expanded', 'false');
     }
+    var mobileClose = document.querySelector('.intro-nav-mobile-close');
+    if (mobileClose) mobileClose.addEventListener('click', closeMobileNav);
     document.addEventListener('click', function (e) {
       if (!hamburger.contains(e.target) && !mobileNav.contains(e.target)) closeMobileNav();
     });
