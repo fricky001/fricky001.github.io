@@ -59,11 +59,16 @@
       Sveltia CMS（官方發行版，unpkg CDN；備援可改用
       https://cdn.jsdelivr.net/npm/@sveltia/cms/dist/sveltia-cms.js）
 
+      這支是傳統（非 ES module）打包檔，不能加 type="module"：加了 Sveltia
+      會在 Console 警告「The Sveltia CMS script is not an ES module」，而且
+      window.CMS 的初始化時機會變得不可預期（下面的預覽樣板會用到它）。
+      要當 module 載入的話得改用 dist/sveltia-cms.mjs。
+
       介面語言：Sveltia CMS 會依瀏覽器語言自動切換 UI 語言，
       本頁已將 lang 設為 zh-Hant-TW；所有欄位標籤與提示皆已在
       config.yml 中以繁體中文設定，店員看到的操作介面即為中文。
     -->
-    <script src="https://unpkg.com/@sveltia/cms/dist/sveltia-cms.js" type="module"></script>
+    <script src="https://unpkg.com/@sveltia/cms/dist/sveltia-cms.js"></script>
     <!-- 商品編輯的即時預覽樣板；要排在 CMS 之後才拿得到 window.CMS -->
     <script src="preview.js?v=e4c070e06c" type="module"></script>
     <!-- 欄位裡的灰色範例字（Sveltia 沒有 placeholder 設定，由這支補上） -->

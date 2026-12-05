@@ -3,22 +3,30 @@
 # Sveltia CMS 相容 Decap CMS 設定格式（本檔即採用該語法）
 # ============================================================
 
-# 本機編輯模式：在 localhost 開啟後台時，直接讀寫本機資料夾（不需登入 GitHub）
-# 正式站（非 localhost）會自動忽略此設定，改走下方 GitHub backend
-local_backend: true
+# 登入由 Sveltia CMS Additions（自架的 Cloudflare Worker）處理，它在每次請求
+# 都會檢查瀏覽器送出的 Origin 是否在「Allowed Domains」清單裡。不在清單的網域
+# 會直接收到 403（而且沒有 CORS 標頭），後台只會顯示「無法連線 Sveltia CMS
+# Additions」——換網域後最容易踩到的就是這一條，補救步驟見
+# docs/後台部署設定.md 第 2 節。
+#
+# 註：Sveltia CMS 已不支援 local_backend（會出現「未定義選項」警告），故不設定；
+# 本機開發時一樣要登入，並把 localhost 加進 Allowed Domains。
 
 backend:
   name: github
-  repo: fricky001/dongguang-medical.github.io
+  # repo 已由 dongguang-medical.github.io 更名為 fricky001.github.io。
+  # 寫舊名稱雖然多半靠 GitHub 的轉址還能讀，但儲存檔案時容易失敗，要寫對。
+  repo: fricky001/fricky001.github.io
   branch: main
-  # base_url：GitHub OAuth 代理（Cloudflare Worker）的網址。
-  # 只填根網址，不含 /callback、不加結尾斜線。部署方式見 docs/後台部署設定.md
+  # auth_type: additions → 登入、使用者與權限都交給 Sveltia CMS Additions。
+  # base_url 必須是 Worker 自己的網址（只填根網址，不含 /v1、不加結尾斜線）；
+  # 填成網站的網域會 404，因為那些路徑不存在於 GitHub Pages。
   auth_type: additions
   base_url: https://sveltia-cms-additions.1208558581.workers.dev
 
 # 網站資訊（後台右上角可快速開啟正式網站）
-site_url: https://fricky001.github.io
-display_url: https://fricky001.github.io
+site_url: https://www.centorindustry.com
+display_url: https://www.centorindustry.com
 
 # 圖片上傳位置
 media_folder: assets/uploads        # 存進 repo 的實際資料夾
