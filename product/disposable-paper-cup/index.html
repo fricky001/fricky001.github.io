@@ -36,9 +36,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/css/design-system.css?v=579dd6cde2">
-  <link rel="stylesheet" href="/assets/css/intro.css?v=579dd6cde2">
-  <link rel="stylesheet" href="/assets/css/catalog.css?v=579dd6cde2">
+  <link rel="stylesheet" href="/assets/css/design-system.css?v=2cae30cad2">
+  <link rel="stylesheet" href="/assets/css/intro.css?v=2cae30cad2">
+  <link rel="stylesheet" href="/assets/css/catalog.css?v=2cae30cad2">
 </head>
 <body>
 
@@ -68,7 +68,7 @@
           Quanzhou, Fujian, China
         </a>
         
-        
+        <a href="mailto:info@centorindustry.com"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><polyline points="22,6 12,13 2,6"/></svg> info@centorindustry.com</a>
         <span class="intro-infobar-hours"><strong>OEM / ODM · Global export</strong></span>
       </div>
     </div>
@@ -98,6 +98,7 @@
       <div class="cat-gallery">
         <div class="cat-gallery-main" role="button" tabindex="0" aria-label="Enlarge product photo">
           <img src="/assets/uploads/09_6e7db72c8d2d0de3d7908fbbdda88444_EN.webp" alt="Printed Paper Cup 8-9 oz" width="800" height="600">
+          <div class="cat-zoom-lens" aria-hidden="true"></div>
         </div>
         <div class="cat-gallery-thumbs"><button type="button" class="active" aria-label="Photo 1"><img src="/assets/uploads/09_6e7db72c8d2d0de3d7908fbbdda88444_EN.webp" alt="Printed Paper Cup 8-9 oz photo 1" loading="lazy"></button><button type="button" aria-label="Photo 2"><img src="/assets/uploads/10_cb24047e41a8d15598bd09fb941a5b58_EN.webp" alt="Printed Paper Cup 8-9 oz photo 2" loading="lazy"></button></div>
         <p class="cat-photo-note">Click the photo to enlarge; use the thumbnails to switch.</p>
@@ -161,7 +162,7 @@
       </div>
       <div class="intro-footer-col">
         <h4>Contact</h4>
-        <ul><li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>NO.5-2, BANGDE INDUSTRIAL PARK, TAOCHENG TOWN, YONGCHUN COUNTY, QUANZHOU CITY, FUJIAN PROVINCE, CHINA</span></li><li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M4 21V10l5 3V10l5 3V7l6-3v17"/></svg><span>NO.32, LUJIANG INDUSTRIAL PARK, NAN&#x27;AN CITY, QUANZHOU CITY, FUJIAN PROVINCE, CHINA</span></li></ul>
+        <ul><li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>NO.5-2, BANGDE INDUSTRIAL PARK, TAOCHENG TOWN, YONGCHUN COUNTY, QUANZHOU CITY, FUJIAN PROVINCE, CHINA</span></li><li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M4 21V10l5 3V10l5 3V7l6-3v17"/></svg><span>NO.32, LUJIANG INDUSTRIAL PARK, NAN&#x27;AN CITY, QUANZHOU CITY, FUJIAN PROVINCE, CHINA</span></li><li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><polyline points="22,6 12,13 2,6"/></svg><a href="mailto:info@centorindustry.com">info@centorindustry.com</a></li><li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20z"/></svg><a href="/contact/#whatsapp">WhatsApp (scan QR)</a></li></ul>
       </div>
     </div>
     <div class="intro-footer-bottom">
@@ -264,6 +265,43 @@
         if (e.key === 'ArrowLeft') show(index - 1, true);
         if (e.key === 'ArrowRight') show(index + 1, true);
       });
+
+      // 桌機滑鼠移到主圖上時，顯示局部放大鏡（觸控裝置不啟用）
+      var lens = wrap.querySelector('.cat-zoom-lens');
+      var canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+      if (lens && canHover) {
+        var ZOOM = 2.4;
+
+        wrap.addEventListener('mousemove', function (e) {
+          if (box.classList.contains('open') || !main.naturalWidth) return;
+          var r = main.getBoundingClientRect();
+          var scale = Math.min(r.width / main.naturalWidth, r.height / main.naturalHeight);
+          var dw = main.naturalWidth * scale;
+          var dh = main.naturalHeight * scale;
+          var ox = r.left + (r.width - dw) / 2;
+          var oy = r.top + (r.height - dh) / 2;
+          var x = e.clientX - ox;
+          var y = e.clientY - oy;
+          if (x < 0 || y < 0 || x > dw || y > dh) { lens.style.display = 'none'; return; }
+
+          var size = lens.offsetWidth || 190;
+          var wr = wrap.getBoundingClientRect();
+          var left = e.clientX - wr.left - size / 2;
+          var top = e.clientY - wr.top - size / 2;
+          left = Math.max(0, Math.min(left, wr.width - size));
+          top = Math.max(0, Math.min(top, wr.height - size));
+
+          lens.style.display = 'block';
+          lens.style.left = left + 'px';
+          lens.style.top = top + 'px';
+          lens.style.backgroundImage = 'url("' + main.src + '")';
+          lens.style.backgroundSize = (dw * ZOOM) + 'px ' + (dh * ZOOM) + 'px';
+          lens.style.backgroundPosition = (-(x * ZOOM - size / 2)) + 'px '
+            + (-(y * ZOOM - size / 2)) + 'px';
+        });
+
+        wrap.addEventListener('mouseleave', function () { lens.style.display = 'none'; });
+      }
     })();
   </script>
 </body>

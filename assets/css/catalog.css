@@ -1230,3 +1230,26 @@
 .cat-gallery-main img { cursor: zoom-in; }
 .cat-gallery-main:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
 .cat-lightbox.single .cat-lightbox-nav { display: none; }
+
+/* WhatsApp QR block on the contact page */
+.whatsapp-inner {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.whatsapp-inner img {
+  width: 240px;
+  height: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: #fff;
+  padding: 8px;
+}
+.whatsapp-text {
+  flex: 1;
+  min-width: 240px;
+  color: var(--color-text-secondary);
+  line-height: 1.8;
+}
+.whatsapp-text a { color: var(--color-primary); text-decoration: underline; }

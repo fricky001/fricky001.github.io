@@ -1,4 +1,4 @@
-﻿# ============================================================
+# ============================================================
 # 森拓实业（Yongchun Centor Trading Co., Ltd）官网后台设置
 # Sveltia CMS，兼容 Decap CMS 配置格式
 # ============================================================
@@ -221,6 +221,11 @@ collections:
             name: whatsapp
             widget: string
             required: false
+          - label: WhatsApp 二维码
+            name: whatsapp_qr
+            widget: image
+            required: false
+            hint: 上传 WhatsApp 二维码图片；联络页会显示这张图，留空则不显示
           - label: 微信
             name: wechat
             widget: string

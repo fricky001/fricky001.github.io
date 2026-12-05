@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
 build_catalog.py
@@ -249,6 +249,7 @@ def load_settings():
         "email": "",
         "phone": "",
         "whatsapp": "",
+        "whatsapp_qr": "",
         "wechat": "",
         "hours": "",
         "company_address": "",
@@ -522,6 +523,9 @@ def page_footer():
         tel = re.sub(r"[^\d+]", "", phone)
         contact_rows.append(
             f'<li>{icon("phone", 13)}<a href="tel:{esc(tel)}">{esc(phone)}</a></li>')
+    if SETTINGS.get("whatsapp_qr"):
+        contact_rows.append(
+            f'<li>{icon("globe", 13)}<a href="/contact/#whatsapp">WhatsApp (scan QR)</a></li>')
 
     product_links = "".join(
         f'<li><a href="/category/{c["slug"]}/">{esc(c["name"])}</a></li>'
@@ -748,6 +752,12 @@ def build_home_page(products):
         f'<div class="intro-value-text"><strong>{esc(t)}</strong><span>{esc(d)}</span></div></div>'
         for t, d in values)
 
+    email = SETTINGS.get("email", "")
+    enquiry_text = (
+        f'Email <a href="mailto:{esc(email)}">{esc(email)}</a> or scan our WhatsApp QR code. '
+        'We reply within one working day.' if email else
+        'Send your specification through the contact page. We reply within one working day.')
+
     stats = [("8", "Product lines"), ("2", "Company & factory locations"),
              ("OEM", "Custom orders welcome"), ("FOB", "Export terms")]
     stats_html = "".join(
@@ -887,7 +897,7 @@ def build_home_page(products):
       </div>
       <div class="intro-cat-card">
         <h3>{icon("mail", 18)} Enquiries</h3>
-        <p>Send your specification by email or through the contact page; we reply within one working day.</p>
+        <p>{enquiry_text}</p>
         <div class="intro-hero-actions" style="justify-content:flex-start;">
           {quote_button("Contact us", "/contact/")}
         </div>
@@ -1105,6 +1115,43 @@ GALLERY_JS = """  <script>
         if (e.key === 'ArrowLeft') show(index - 1, true);
         if (e.key === 'ArrowRight') show(index + 1, true);
       });
+
+      // 桌機滑鼠移到主圖上時，顯示局部放大鏡（觸控裝置不啟用）
+      var lens = wrap.querySelector('.cat-zoom-lens');
+      var canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+      if (lens && canHover) {
+        var ZOOM = 2.4;
+
+        wrap.addEventListener('mousemove', function (e) {
+          if (box.classList.contains('open') || !main.naturalWidth) return;
+          var r = main.getBoundingClientRect();
+          var scale = Math.min(r.width / main.naturalWidth, r.height / main.naturalHeight);
+          var dw = main.naturalWidth * scale;
+          var dh = main.naturalHeight * scale;
+          var ox = r.left + (r.width - dw) / 2;
+          var oy = r.top + (r.height - dh) / 2;
+          var x = e.clientX - ox;
+          var y = e.clientY - oy;
+          if (x < 0 || y < 0 || x > dw || y > dh) { lens.style.display = 'none'; return; }
+
+          var size = lens.offsetWidth || 190;
+          var wr = wrap.getBoundingClientRect();
+          var left = e.clientX - wr.left - size / 2;
+          var top = e.clientY - wr.top - size / 2;
+          left = Math.max(0, Math.min(left, wr.width - size));
+          top = Math.max(0, Math.min(top, wr.height - size));
+
+          lens.style.display = 'block';
+          lens.style.left = left + 'px';
+          lens.style.top = top + 'px';
+          lens.style.backgroundImage = 'url("' + main.src + '")';
+          lens.style.backgroundSize = (dw * ZOOM) + 'px ' + (dh * ZOOM) + 'px';
+          lens.style.backgroundPosition = (-(x * ZOOM - size / 2)) + 'px '
+            + (-(y * ZOOM - size / 2)) + 'px';
+        });
+
+        wrap.addEventListener('mouseleave', function () { lens.style.display = 'none'; });
+      }
     })();
   </script>
 """
@@ -1161,6 +1208,7 @@ def build_product_pages(products):
       <div class="cat-gallery">
         <div class="cat-gallery-main" role="button" tabindex="0" aria-label="Enlarge product photo">
           <img src="{url_path(cover)}" alt="{esc(p['name'])}" width="800" height="600">
+          <div class="cat-zoom-lens" aria-hidden="true"></div>
         </div>
         {f'<div class="cat-gallery-thumbs">{thumbs}</div>' if thumbs else ''}
         <p class="cat-photo-note">Click the photo to enlarge; use the thumbnails to switch.</p>
@@ -1354,6 +1402,25 @@ def build_contact_page():
         f'<div class="intro-cat-card"><h3>{icon(i, 18)} {esc(t)}</h3><p>{v}</p></div>'
         for i, t, v, _ in rows)
 
+    qr_path = SETTINGS.get("whatsapp_qr", "").lstrip("/")
+    qr_block = ""
+    if qr_path and (ROOT / qr_path).is_file():
+        email = SETTINGS.get("email", "")
+        email_line = (f'<p>Prefer email? Write to '
+                      f'<a href="mailto:{esc(email)}">{esc(email)}</a>.</p>' if email else "")
+        qr_block = f"""    <div class="cat-block whatsapp-block" id="whatsapp">
+      <h2>WhatsApp</h2>
+      <div class="whatsapp-inner">
+        <img src="{url_path(qr_path)}" alt="WhatsApp QR code — scan to chat with {esc(SETTINGS['short_name'])}" width="260" height="265">
+        <div class="whatsapp-text">
+          <p>Scan the QR code with WhatsApp to chat with our sales team about sizes,
+             printing, packing and quantities.</p>
+          {email_line}
+        </div>
+      </div>
+    </div>
+"""
+
     main = f"""<section class="intro-subhero">
   <div class="intro-container">
     {breadcrumb([("Home", "/"), ("Contact", None)])}
@@ -1369,7 +1436,8 @@ def build_contact_page():
 {cards}
     </div>
 
-    <div class="cat-block" style="margin-top:44px;">
+{qr_block}
+    <div class="cat-block" style="margin-top:24px;">
       <h2>What to send</h2>
       <div class="cat-desc">
         <ul>
