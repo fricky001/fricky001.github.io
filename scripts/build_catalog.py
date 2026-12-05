@@ -669,12 +669,17 @@ def product_card(product):
            f'loading="lazy" decoding="async" width="400" height="300">')
     photo = (f'<picture><source srcset="{thumb}" type="image/webp">{img}</picture>'
              if thumb else img)
+    moq = product["moq"]
+    if moq.isdigit():
+        moq_label = f"MOQ {moq} pcs"
+    else:
+        moq_label = moq or "Quoted to order"
     return f"""<a class="cat-card" href="{product['url']}">
   <div class="cat-card-photo">{photo}</div>
   <div class="cat-card-body">
     <h3>{esc(product['name'])}</h3>
     <div class="cat-card-brand">{esc(product['category_name'])}</div>
-    <div class="cat-card-price">{esc(product['moq'] or 'Quoted to order')}</div>
+    <div class="cat-card-price">{esc(moq_label)}</div>
   </div>
 </a>"""
 
@@ -744,6 +749,29 @@ def build_home_page(products):
         f'<div class="intro-service-card"><div class="intro-service-icon">{icon(i, 26)}</div>'
         f'<h3>{esc(t)}</h3><p>{esc(d)}</p></div>' for t, i, d in services)
 
+    # 首頁精選：後台勾「首頁推薦」的先列，沒有推薦時列出全部（最多 6 筆）。
+    # 一筆商品都還沒有時整段不出現，版面不會空一塊。
+    featured = [p for p in products if p["featured"]] or products
+    featured = featured[:6]
+    featured_section = ""
+    if featured:
+        cards = "\n".join(product_card(p) for p in featured)
+        featured_section = f"""<section class="intro-section" id="featured">
+  <div class="intro-container">
+    {section_heading("PRODUCTS", "Featured products",
+                     "A selection of what we produce and export. Every item can be customized.")}
+    <div class="cat-grid">
+{cards}
+    </div>
+    <div class="home-cta">
+      <p>Looking for sizes or printing you don't see here? We make to order.</p>
+      {quote_button("See all products", "/products/")}
+    </div>
+  </div>
+</section>
+
+"""
+
     main = f"""<section class="intro-hero">
   <div class="intro-hero-inner">
     <span class="intro-hero-badge">OEM / ODM · Food-contact compliant</span>
@@ -780,7 +808,7 @@ def build_home_page(products):
   </div>
 </section>
 
-<section class="intro-section intro-section-alt" id="about">
+{featured_section}<section class="intro-section intro-section-alt" id="about">
   <div class="intro-container">
     <div class="intro-about-layout">
       <div class="intro-about-text">

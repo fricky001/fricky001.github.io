@@ -59,10 +59,11 @@ def main():
             old.unlink()
             removed += 1
 
-    print(f"✅ 縮圖 {len(srcs)} 張（新產生 {made}、沿用 {skipped}"
-          + (f"、清除 {removed}" if removed else "") + "）")
-    print(f"   {src_bytes/1048576:.1f} MB → {out_bytes/1048576:.1f} MB"
-          f"（{out_bytes/src_bytes:.0%}）")
+    print(f"thumbnails: {len(srcs)} source(s), {made} made, {skipped} reused"
+          + (f", {removed} removed" if removed else ""))
+    if src_bytes:
+        print(f"   {src_bytes/1048576:.1f} MB -> {out_bytes/1048576:.1f} MB"
+              f" ({out_bytes/src_bytes:.0%})")
 
 
 if __name__ == "__main__":
