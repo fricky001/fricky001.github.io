@@ -1728,3 +1728,43 @@
   padding-left: 18px;
   font-size: 14px;
 }
+
+/* Home: compact about block (long story lives on /about/) */
+.home-about-compact {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 48px;
+  align-items: center;
+}
+.home-about-copy h2 {
+  font-family: var(--font-heading);
+  font-size: clamp(20px, 2.6vw, 28px);
+  font-weight: 600;
+  line-height: 1.45;
+  margin: 10px 0 14px;
+}
+.home-about-copy p {
+  color: var(--color-text-secondary);
+  line-height: 1.9;
+  font-size: 15px;
+  margin-bottom: 12px;
+}
+.home-about-compact .intro-stats { margin: 0; }
+
+@media (max-width: 900px) {
+  .home-about-compact { grid-template-columns: 1fr; gap: 26px; }
+}
+
+/* Slimmer hero so the home page gets to the products sooner */
+.intro-hero {
+  min-height: 0;
+  padding: 88px 24px 52px;
+}
+
+/* Slightly tighter section rhythm on the home page */
+.intro-section { padding: 56px 24px; }
+
+/* Home category grid: four across on desktop so the page stays short */
+@media (min-width: 901px) {
+  .home-cats-grid { grid-template-columns: repeat(4, 1fr); }
+}

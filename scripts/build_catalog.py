@@ -782,27 +782,7 @@ def factory_section(section_class="intro-section intro-section-alt"):
 
 
 def build_home_page(products):
-    counts = {c["slug"]: sum(1 for p in products if p["category"] == c["slug"])
-              for c in CATEGORIES}
-
-    cats_html = "\n".join(category_card(c, counts[c["slug"]]) for c in CATEGORIES)
-    other_chips = "".join(f'<span class="intro-cat-chip">{esc(i)}</span>'
-                          for i in OTHER_ITEMS)
-
-    values = [
-        ("Own factories + trading company",
-         "Production and export handled by one team, so prices stay factory-direct."),
-        ("International food-contact standards",
-         "Materials, coatings and inks selected for food safety and export compliance."),
-        ("Custom sizes, printing, packaging",
-         "Your artwork and specification, from sample approval to shipment."),
-        ("One-stop sourcing",
-         "Paper, plastic, foil and accessories on a single order and one invoice."),
-    ]
-    values_html = "".join(
-        f'<div class="intro-value-item"><div class="intro-value-icon">{icon("check", 16)}</div>'
-        f'<div class="intro-value-text"><strong>{esc(t)}</strong><span>{esc(d)}</span></div></div>'
-        for t, d in values)
+    cats_html = "\n".join(category_card(c) for c in CATEGORIES)
 
     email = SETTINGS.get("email", "")
     enquiry_text = (
@@ -815,18 +795,6 @@ def build_home_page(products):
     stats_html = "".join(
         f'<div class="intro-stat-card"><span class="intro-stat-num">{esc(n)}</span>'
         f'<span class="intro-stat-label">{esc(l)}</span></div>' for n, l in stats)
-
-    services = [
-        ("Custom manufacturing", "box",
-         "Sizes, wall thickness, printing and packaging made to your specification, with samples before mass production."),
-        ("Food-safe materials", "check",
-         "Food-grade paper, PP and PET produced under international food-contact regulations, ready for your market."),
-        ("Export-ready service", "globe",
-         "Quotation, samples, documentation and shipping for wholesale distributors, chain restaurants and importers."),
-    ]
-    services_html = "".join(
-        f'<div class="intro-service-card"><div class="intro-service-icon">{icon(i, 26)}</div>'
-        f'<h3>{esc(t)}</h3><p>{esc(d)}</p></div>' for t, i, d in services)
 
     # 首頁精選：後台勾「首頁推薦」的先列，沒有推薦時列出全部（最多 6 筆）。
     # 一筆商品都還沒有時整段不出現，版面不會空一塊。
@@ -841,10 +809,6 @@ def build_home_page(products):
                      "A selection of what we produce and export. Every item can be customized.")}
     <div class="cat-grid">
 {cards}
-    </div>
-    <div class="home-cta">
-      <p>Looking for sizes or printing you don't see here? We make to order.</p>
-      {quote_button("See all products", "/products/")}
     </div>
   </div>
 </section>
@@ -876,65 +840,40 @@ def build_home_page(products):
   <div class="intro-container">
     {section_heading("PRODUCT RANGE", "One-stop catering packaging",
                      "Product lines for takeaway and food service, plus cutlery, straws, napkins, foil containers and other supplies.")}
-    <div class="intro-cat-grid">
+    <div class="intro-cat-grid home-cats-grid">
 {cats_html}
-    </div>
-    <div class="intro-cat-chips home-other-items" style="justify-content:center;margin-top:26px;">
-      <span class="intro-cat-chip-more">Also available:</span>
-      {other_chips}
     </div>
   </div>
 </section>
 
 <section class="intro-section" id="about">
   <div class="intro-container">
-    <div class="intro-about-layout">
-      <div class="intro-about-text">
+    <div class="home-about-compact">
+      <div class="home-about-copy">
         <span class="intro-about-label">ABOUT CENTOR</span>
         <h2>A trusted supplier that runs its own production</h2>
         <p>
-          {esc(COMPANY_NAME)} is a trusted disposable tableware supplier integrating
-          R&amp;D, production and global export. We supply a full line of catering products,
-          from paper cups and bowls to plastic cups, takeout boxes, foil containers,
-          cutlery, straws, napkins and bags.
+          {esc(COMPANY_NAME)} integrates R&amp;D, production and global export of
+          disposable tableware — paper cups, bowls and bags, plastic cups, takeout boxes,
+          trash bags and more — with custom sizes, printing and packing from our factory
+          in Quanzhou, Fujian.
         </p>
-        <p>
-          Our factory follows international food-contact regulations, and customized
-          sizes, printing and packaging are welcome. We also run a trading company for
-          products made outside our own plants, which lets us quote a competitive price
-          without compromising quality.
-        </p>
-        <div class="intro-values">
-{values_html}
-        </div>
-      </div>
-      <div>
-        <div class="intro-stats">
-{stats_html}
-        </div>
         <p class="home-about-note">
           Serving wholesale distributors, chain restaurants and importers in different
-          countries — safe, cost-effective and sustainable one-stop catering packaging.
+          countries with safe, cost-effective, one-stop catering packaging.
         </p>
-        <div class="intro-hero-actions" style="justify-content:flex-start;margin-top:22px;">
+        <div class="intro-hero-actions" style="justify-content:flex-start;margin-top:10px;">
           {quote_button("More about us", "/about/", primary=False)}
         </div>
       </div>
+      <div class="intro-stats">
+{stats_html}
+      </div>
     </div>
   </div>
 </section>
 
-{factory_section()}<section class="intro-section intro-section-alt">
-  <div class="intro-container">
-    {section_heading("WHY CENTOR", "Built for buyers, not for a catalogue",
-                     "What importers and chain buyers ask us for most often.")}
-    <div class="intro-services-grid">
-{services_html}
-    </div>
-  </div>
-</section>
-
-<section class="intro-section intro-section-alt" id="contact">
+{factory_section()}<section class="intro-section" id="contact">
   <div class="intro-container">
     {section_heading("CONTACT", "Tell us what you need",
                      "Send the item, size, printing and quantity — we will reply with a quotation.")}
