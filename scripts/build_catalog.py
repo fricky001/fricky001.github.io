@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
 build_catalog.py
@@ -47,17 +47,6 @@ BRAND = "Centor"
 COMPANY_NAME = "Yongchun Centor Trading Co., Ltd"
 PLACEHOLDER = "assets/images/placeholder.svg"
 LOGO = "assets/images/logo.png"
-
-# 首頁與產品頁的「其他品項」：公司簡介裡有、但沒有獨立分類的產品線
-OTHER_ITEMS = [
-    "Aluminum Foil Containers",
-    "Disposable Cutlery",
-    "Drinking Straws",
-    "Paper Napkins",
-    "Disposable Gloves",
-    "Plastic Tablecloths",
-]
-
 
 def _content_hash(paths):
     """依檔案內容算版本號，CSS 改了網址就變，訪客不會拿到舊快取。"""
@@ -421,9 +410,15 @@ CAT_ICONS = {
     "paper-bowl": '<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M8 8c0-1.5 1-2 1-3.5"/><path d="M12 7.5c0-1.5 1-2 1-3.5"/>',
     "paper-bag": '<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
     "paper-ashtray": '<ellipse cx="12" cy="13" rx="8" ry="5"/><path d="M8 13h5"/><circle cx="16" cy="12.5" r="1"/>',
+    "paper-napkin": '<path d="M6 4h12v16H6z"/><path d="M6 9h12"/><path d="M10 4v5"/>',
     "plastic-cup": '<path d="M7 9h10l-1 10.5a2 2 0 0 1-2 1.5h-4a2 2 0 0 1-2-1.5z"/><path d="M6 9h12"/><path d="M12 4v5"/><path d="M9 2.5 12 4l3-1.5"/>',
     "plastic-fast-food-box": '<path d="M4 10h16v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 10 6 4h12l2 6"/><path d="M4 14h16"/>',
     "trash-bag": '<path d="M7 8h10l1 12H6z"/><path d="M9 8V5l3-1 3 1v3"/><path d="M10 12v4"/><path d="M14 12v4"/>',
+    "fresh-keeping-bag": '<path d="M6 8h12l-1 12H7z"/><path d="M9 8V5h6v3"/><path d="M9 12h6"/>',
+    "aluminum-foil-container": '<path d="M4 9h16l-1.4 10.2a2 2 0 0 1-2 1.8H7.4a2 2 0 0 1-2-1.8z"/><path d="M4 9 6 4h12l2 5"/><path d="M9 4v5"/><path d="M15 4v5"/>',
+    "cutlery-kit": '<path d="M7 3v6a2 2 0 0 0 4 0V3"/><path d="M9 11v10"/><path d="M16 3c-1.6 2.2-2.2 3.8-2.2 6.2 0 2 .8 3 2.2 3V21"/>',
+    "disposable-gloves": '<path d="M7 13V6.5a1.5 1.5 0 0 1 3 0V12"/><path d="M10 12V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M13 12V7.5a1.5 1.5 0 0 1 3 0V13"/><path d="M16 13v-1.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-2a6 6 0 0 1-6-6v-2"/>',
+    "plastic-tablecloth": '<path d="M3 9h18"/><path d="M5 9v10"/><path d="M19 9v10"/><path d="M5 14h14"/>',
 }
 
 
@@ -800,7 +795,7 @@ def build_home_page(products):
         'We reply within one working day.' if email else
         'Send your specification through the contact page. We reply within one working day.')
 
-    stats = [("8", "Product lines"), ("QC", "Food-contact standards"),
+    stats = [("13", "Product lines"), ("QC", "Food-contact standards"),
              ("OEM", "Custom orders welcome"), ("FOB", "Export terms")]
     stats_html = "".join(
         f'<div class="intro-stat-card"><span class="intro-stat-num">{esc(n)}</span>'
@@ -849,7 +844,7 @@ def build_home_page(products):
 {featured_section}<section class="intro-section intro-section-alt" id="products">
   <div class="intro-container">
     {section_heading("PRODUCT RANGE", "One-stop catering packaging",
-                     "Product lines for takeaway and food service, plus cutlery, straws, napkins, foil containers and other supplies.")}
+                     "Thirteen product lines for takeaway, food service and retail, from paper cups and bags to foil containers and gloves.")}
     <div class="intro-cat-grid home-cats-grid">
 {cats_html}
     </div>
@@ -947,9 +942,6 @@ def build_home_page(products):
 # ── 產品總覽 ────────────────────────────────────────────
 
 def build_products_page(products):
-    other_chips = "".join(f'<span class="intro-cat-chip">{esc(i)}</span>'
-                          for i in OTHER_ITEMS)
-
     if products:
         grid = ('<div class="cat-grid">\n'
                 + "\n".join(product_card(p) for p in products)
@@ -957,7 +949,7 @@ def build_products_page(products):
     else:
         grid = """<div class="cat-empty">
   <p>Product pages are being prepared. Tell us the item, size and quantity you need
-     and we will send a quotation within one working day.</p>
+     and we will send you a quotation within one working day.</p>
   <a href="/contact/">Request a quote →</a>
 </div>"""
 
@@ -976,12 +968,6 @@ def build_products_page(products):
     <div class="cat-products" style="margin-top:26px;">
 {grid}
     </div>
-    <div class="cat-block" style="margin-top:44px;">
-      <h2>Other items we supply</h2>
-      <div class="intro-cat-chips">
-        {other_chips}
-      </div>
-    </div>
     <div class="home-cta">
       <p>Need a mix of items on one order? We quote the whole basket, not just one line.</p>
       {quote_button("Send your specification", "/contact/")}
@@ -991,9 +977,9 @@ def build_products_page(products):
 
     return render_page(
         title=f"Products — {SETTINGS['short_name']}",
-        description=("Paper cups, paper bowls, paper bags, paper ashtrays, plastic cups, "
-                     "plastic fast food boxes, trash bags and fresh-keeping bags, plus cutlery, "
-                     "straws, napkins and foil containers."),
+        description=("Aluminum foil containers, cutlery kits, disposable gloves, plastic "
+                     "tablecloths, paper napkins, paper cups, bowls, bags, ashtrays, plastic "
+                     "cups, fast food boxes, trash bags and fresh-keeping bags."),
         path="products/", main_html=main, active_url="/products/",
     )
 
@@ -1332,7 +1318,7 @@ def build_about_page():
       </div>
       <div>
         <div class="intro-stats">
-          <div class="intro-stat-card"><span class="intro-stat-num">8</span><span class="intro-stat-label">Core product lines</span></div>
+          <div class="intro-stat-card"><span class="intro-stat-num">13</span><span class="intro-stat-label">Core product lines</span></div>
           <div class="intro-stat-card"><span class="intro-stat-num">QC</span><span class="intro-stat-label">Food-contact standards</span></div>
           <div class="intro-stat-card"><span class="intro-stat-num">OEM</span><span class="intro-stat-label">Custom orders welcome</span></div>
           <div class="intro-stat-card"><span class="intro-stat-num">FOB</span><span class="intro-stat-label">Export terms</span></div>

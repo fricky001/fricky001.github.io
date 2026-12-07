@@ -1,15 +1,39 @@
 [
   {
-    "slug": "paper-cup",
-    "name": "Paper Cups",
-    "tagline": "Hot & cold drink cups, 4–22 oz",
-    "description": "Single-wall and double-wall paper cups for hot and cold drinks, with matching lids, food-grade coatings and full-wrap custom printing."
+    "slug": "aluminum-foil-container",
+    "name": "Aluminum Foil Containers",
+    "tagline": "Foil trays for takeaway & baking",
+    "description": "Foil containers with matching lids for takeaway, baking and catering, in custom sizes and depths."
   },
   {
-    "slug": "paper-bowl",
-    "name": "Paper Bowls",
-    "tagline": "Soup, salad & takeaway bowls",
-    "description": "Soup, noodle, salad and takeaway bowls with matching lids, in PE or PLA lining, with custom sizes and printing."
+    "slug": "cutlery-kit",
+    "name": "Cutlery Kits with Napkin",
+    "tagline": "Wrapped cutlery + napkin",
+    "description": "Wrapped cutlery kits with a paper napkin, in paper or film packing, with custom printing."
+  },
+  {
+    "slug": "disposable-gloves",
+    "name": "Disposable Gloves",
+    "tagline": "PE & nitrile food-handling gloves",
+    "description": "PE and nitrile gloves for food handling and cleaning, in retail boxes or bulk cartons."
+  },
+  {
+    "slug": "plastic-tablecloth",
+    "name": "Disposable Plastic Tablecloths",
+    "tagline": "Rolls or sheets for events",
+    "description": "Plastic table covers in rolls or pre-cut sheets for parties, banquets and outdoor events."
+  },
+  {
+    "slug": "fresh-keeping-bag",
+    "name": "Fresh-keeping Bags",
+    "tagline": "Food storage bags in rolls",
+    "description": "Food-grade storage bags in rolls for kitchens, supermarkets and retail packing, in standard or custom sizes."
+  },
+  {
+    "slug": "paper-ashtray",
+    "name": "Paper Ashtrays",
+    "tagline": "Disposable ashtrays for hospitality",
+    "description": "Disposable paper ashtrays for hotels, restaurants, lounges and outdoor areas, with custom shapes and printing available."
   },
   {
     "slug": "paper-bag",
@@ -18,10 +42,22 @@
     "description": "Kraft and white paper bags for takeaway, bakery and retail, with twisted or flat handles and your logo printed."
   },
   {
-    "slug": "paper-ashtray",
-    "name": "Paper Ashtrays",
-    "tagline": "Disposable ashtrays for hospitality",
-    "description": "Disposable paper ashtrays for hotels, restaurants, lounges and outdoor areas, with custom shapes and printing available."
+    "slug": "paper-bowl",
+    "name": "Paper Bowls",
+    "tagline": "Soup, salad & takeaway bowls",
+    "description": "Soup, noodle, salad and takeaway bowls with matching lids, in PE or PLA lining, with custom sizes and printing."
+  },
+  {
+    "slug": "paper-cup",
+    "name": "Paper Cups",
+    "tagline": "Hot & cold drink cups, 4–22 oz",
+    "description": "Single-wall and double-wall paper cups for hot and cold drinks, with matching lids, food-grade coatings and full-wrap custom printing."
+  },
+  {
+    "slug": "paper-napkin",
+    "name": "Paper Napkins",
+    "tagline": "Cocktail, lunch & dinner sizes",
+    "description": "Cocktail, lunch and dinner napkins in food-grade paper, with custom printing and embossing."
   },
   {
     "slug": "plastic-cup",
@@ -40,11 +76,5 @@
     "name": "Trash Bags",
     "tagline": "Roll & flat bags, custom packed",
     "description": "Roll and flat trash bags in custom sizes, thickness and colours, packed under your own brand."
-  },
-  {
-    "slug": "fresh-keeping-bag",
-    "name": "Fresh-keeping Bags",
-    "tagline": "Food storage bags in rolls",
-    "description": "Food-grade storage bags in rolls for kitchens, supermarkets and retail packing, in standard or custom sizes."
   }
 ]
