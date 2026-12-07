@@ -1768,3 +1768,27 @@
 @media (min-width: 901px) {
   .home-cats-grid { grid-template-columns: repeat(4, 1fr); }
 }
+
+/* Footer WhatsApp QR (scannable square crop, links to the contact page) */
+.intro-footer-wa {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  text-decoration: none;
+}
+.intro-footer-wa img {
+  width: 108px;
+  height: 108px;
+  background: #fff;
+  padding: 5px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+.intro-footer-wa span {
+  font-size: 12px;
+  line-height: 1.6;
+  color: rgba(255,255,255,0.55);
+}
+.intro-footer-wa:hover span { color: #fff; }
+.intro-footer-wa:hover img { outline: 2px solid var(--color-primary-light); }

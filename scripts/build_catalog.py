@@ -561,6 +561,16 @@ def page_footer():
         for c in CATEGORIES)
     contact_html = "".join(contact_rows)
 
+    wa_block = ""
+    if SETTINGS.get("whatsapp_qr") and (ROOT / "assets" / "images" / "whatsapp-qr-square.png").is_file():
+        wa_block = f"""        <a class="intro-footer-wa" href="/contact/#whatsapp">
+          <img src="/assets/images/whatsapp-qr-square.png"
+               alt="WhatsApp QR code — scan to chat with {esc(SETTINGS['short_name'])}"
+               width="108" height="108" loading="lazy">
+          <span>Scan to chat<br>on WhatsApp</span>
+        </a>
+"""
+
     return f"""  <footer class="intro-footer">
     <div class="intro-footer-inner">
       <div class="intro-footer-col intro-footer-brand-col">
@@ -572,7 +582,7 @@ def page_footer():
           {esc(COMPANY_NAME)} — disposable tableware and catering packaging,
           produced in our own factories and exported worldwide.
         </p>
-      </div>
+{wa_block}      </div>
       <div class="intro-footer-col">
         <h4>Products</h4>
         <ul>{product_links}</ul>
