@@ -1271,6 +1271,18 @@ def build_about_page():
         f'<div class="intro-value-text"><strong>{esc(t)}</strong><span>{esc(d)}</span></div></div>'
         for t, d in values)
 
+    services = [
+        ("Custom manufacturing", "box",
+         "Sizes, wall thickness, printing and packaging made to your specification, with samples before mass production."),
+        ("Food-safe materials", "check",
+         "Food-grade paper, PP and PET produced under international food-contact regulations, ready for your market."),
+        ("Export-ready service", "globe",
+         "Quotation, samples, documentation and shipping for wholesale distributors, chain restaurants and importers."),
+    ]
+    services_html = "".join(
+        f'<div class="intro-service-card"><div class="intro-service-icon">{icon(i, 26)}</div>'
+        f'<h3>{esc(t)}</h3><p>{esc(d)}</p></div>' for t, i, d in services)
+
     main = f"""<section class="intro-subhero">
   <div class="intro-container">
     {breadcrumb([("Home", "/"), ("About", None)])}
@@ -1350,6 +1362,16 @@ def build_about_page():
 </section>
 
 {factory_section("intro-section")}<section class="intro-section intro-section-alt">
+  <div class="intro-container">
+    {section_heading("WHY CENTOR", "Built for buyers, not for a catalogue",
+                     "What importers and chain buyers ask us for most often.")}
+    <div class="intro-services-grid">
+{services_html}
+    </div>
+  </div>
+</section>
+
+<section class="intro-section">
   <div class="intro-container">
     {section_heading("WORK WITH US", "Send us your requirements",
                      "Sizes, printing, packing and quantity are all we need to start.")}
