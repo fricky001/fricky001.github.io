@@ -760,6 +760,27 @@ def quote_button(label="Request a quote", href="/contact/", primary=True):
 
 # ── 首頁 ────────────────────────────────────────────────
 
+def factory_section(section_class="intro-section intro-section-alt"):
+    """工厂影片区块；影片与封面图放在 assets/video/。"""
+    return f"""<section class="{section_class}" id="factory">
+  <div class="intro-container">
+    {section_heading("FACTORY", "Inside our factory",
+                     "Paper cups, bowls and bags produced and packed in Quanzhou, Fujian.")}
+    <div class="factory-video">
+      <video controls playsinline preload="none" width="960" height="540"
+             poster="/assets/video/factory-tour-poster.jpg">
+        <source src="/assets/video/factory-tour.mp4" type="video/mp4">
+        Your browser does not support the video tag.
+        <a href="/assets/video/factory-tour.mp4">Download the factory video</a>.
+      </video>
+      <p class="cat-photo-note">Factory tour · Quanzhou, Fujian, China · 20 seconds</p>
+    </div>
+  </div>
+</section>
+
+"""
+
+
 def build_home_page(products):
     counts = {c["slug"]: sum(1 for p in products if p["category"] == c["slug"])
               for c in CATEGORIES}
@@ -903,7 +924,7 @@ def build_home_page(products):
   </div>
 </section>
 
-<section class="intro-section">
+{factory_section()}<section class="intro-section intro-section-alt">
   <div class="intro-container">
     {section_heading("WHY CENTOR", "Built for buyers, not for a catalogue",
                      "What importers and chain buyers ask us for most often.")}
@@ -913,7 +934,7 @@ def build_home_page(products):
   </div>
 </section>
 
-<section class="intro-section" id="contact">
+<section class="intro-section intro-section-alt" id="contact">
   <div class="intro-container">
     {section_heading("CONTACT", "Tell us what you need",
                      "Send the item, size, printing and quantity — we will reply with a quotation.")}
@@ -1389,7 +1410,7 @@ def build_about_page():
   </div>
 </section>
 
-<section class="intro-section">
+{factory_section("intro-section")}<section class="intro-section intro-section-alt">
   <div class="intro-container">
     {section_heading("WORK WITH US", "Send us your requirements",
                      "Sizes, printing, packing and quantity are all we need to start.")}

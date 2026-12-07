@@ -16,6 +16,8 @@
 - 分类清单：`scripts/data/categories.json`（唯一来源）。改完执行
   `python scripts/gen_cms_options.py` 把选项同步到 `admin/config.yml`。
 - 图片：`assets/uploads/`；卡片缩图由 `scripts/make_thumbs.py` 产生到 `assets/thumbs/`。
+- 工厂影片：`assets/video/factory-tour.mp4`（H.264 + AAC，960×540，约 2.8MB）与封面 `factory-tour-poster.jpg`；
+  首页与关于页的 FACTORY 区块引用这两个文件，换影片时保持文件名即可。
 - 品牌图示：`scripts/make_icons.py` 产生 `logo.png`、`favicon.ico`、`icon-96/192.png`、
   `apple-touch-icon.png`（全部用程序画，不依赖设计档）。
 - 公司资料（名称、邮箱、电话、地址）只在 `content/settings/company.yml`，页首页尾与

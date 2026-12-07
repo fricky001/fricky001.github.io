@@ -1267,3 +1267,15 @@
   padding-left: 2px;
 }
 .art-body li::marker { color: var(--color-primary); }
+
+/* Factory video */
+.factory-video { max-width: 960px; margin: 0 auto; }
+.factory-video video {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: #000;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+.factory-video .cat-photo-note { margin-top: 10px; }

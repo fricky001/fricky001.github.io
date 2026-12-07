@@ -1,4 +1,4 @@
-name: Build site
+﻿name: Build site
 
 on:
   push:
@@ -8,6 +8,7 @@ on:
       - 'content/**'         # 产品 / 文章 / 公司资料
       - 'assets/uploads/**'  # 产品图片
       - 'assets/css/**'      # 样式（影响 CSS 版本号）
+      - 'assets/video/**'    # 工厂影片
       - 'scripts/**'         # 生成器与分类资料
   workflow_dispatch:
 
