@@ -1,4 +1,4 @@
-﻿name: Build site
+name: Build site
 
 on:
   push:
@@ -29,6 +29,13 @@ jobs:
 
       - name: Install Pillow
         run: pip install --quiet Pillow
+
+      # 后台用真正的 YAML 解析器；值里有冒号没加引号会让整个内容读不到。
+      # 在构建前先挡下来，坏文件不会进到 main。
+      - name: Validate content YAML
+        run: |
+          pip install --quiet PyYAML
+          python3 scripts/check_content.py
 
       # 卡片缩图要先产生，build_catalog.py 才找得到并输出 <picture>；
       # 找不到缩图时会退回原图，不会坏，但图会变很重

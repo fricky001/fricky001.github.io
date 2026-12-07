@@ -1,5 +1,5 @@
 ---
-title: Paper Cups for Hot and Cold Drinks: A Buyer's Checklist
+title: "Paper Cups for Hot and Cold Drinks: A Buyer's Checklist"
 cover: /assets/uploads/09_6e7db72c8d2d0de3d7908fbbdda88444_EN.webp
 summary: Single or double wall, PE or PLA lining, lid fit and print quality — the five things to settle before you place a paper cup order.
 published: true
