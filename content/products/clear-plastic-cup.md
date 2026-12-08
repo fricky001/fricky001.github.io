@@ -1,5 +1,5 @@
 ---
-name: Clear Plastic Cup with Lid
+name: Clear Plastic Cup w/wt Lid
 category: plastic-cup
 images:
   - /assets/uploads/clear-plastic-cup.webp
