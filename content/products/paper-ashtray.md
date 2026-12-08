@@ -3,6 +3,8 @@ name: Paper Ashtray with Sand Core
 category: paper-ashtray
 images:
   - /assets/uploads/paper-ashtray.webp
+  - /assets/uploads/PA002.webp
+  - /assets/uploads/PA003.webp
 summary: Disposable paper ashtray with a sand core for hotels, restaurants and outdoor smoking areas.
 specs:
   - label: Body
@@ -12,6 +14,7 @@ specs:
   - label: Printing
     value: Custom
 packaging: Sleeved, carton packed
+moq: ''
 published: true
 featured: false
 ---
