@@ -3,6 +3,16 @@ name: Food Storage Bag Roll
 category: fresh-keeping-bag
 images:
   - /assets/uploads/food-storage-bag-roll.webp
+  - /assets/uploads/FKB002.webp
+  - /assets/uploads/FKB003.webp
+  - /assets/uploads/FKB004.webp
+  - /assets/uploads/FKB005.webp
+  - /assets/uploads/FKB006.webp
+  - /assets/uploads/FKB007.webp
+  - /assets/uploads/FKB008.webp
+  - /assets/uploads/FKB010.webp
+  - /assets/uploads/FKB011.webp
+  - /assets/uploads/FKB012.webp
 summary: Food-grade storage bags in rolls, 25 x 35 cm and 30 x 40 cm, 200 pcs per roll.
 specs:
   - label: Sizes
@@ -12,6 +22,7 @@ specs:
   - label: Material
     value: Food-grade PE
 packaging: 200 pcs per roll
+moq: ''
 published: true
 featured: false
 ---
