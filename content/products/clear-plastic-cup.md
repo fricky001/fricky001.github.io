@@ -3,6 +3,14 @@ name: Clear Plastic Cup with Lid
 category: plastic-cup
 images:
   - /assets/uploads/clear-plastic-cup.webp
+  - /assets/uploads/PCP008.webp
+  - /assets/uploads/PCP002.webp
+  - /assets/uploads/PCP004.webp
+  - /assets/uploads/PCP005.webp
+  - /assets/uploads/PCP007.webp
+  - /assets/uploads/PCP009.webp
+  - /assets/uploads/PCP010.webp
+  - /assets/uploads/PCP011.webp
 summary: Clear cup for cold drinks, bubble tea and desserts, with flat or dome lids and straw options.
 specs:
   - label: Material
@@ -12,6 +20,7 @@ specs:
   - label: Sizes
     value: Quoted to order
 packaging: Sleeved cups, carton packed
+moq: ''
 published: true
 featured: true
 ---
