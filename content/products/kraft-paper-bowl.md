@@ -3,6 +3,14 @@ name: Kraft Paper Bowl with Lid
 category: paper-bowl
 images:
   - /assets/uploads/kraft-paper-bowl.webp
+  - /assets/uploads/PBL002.webp
+  - /assets/uploads/PBL003.webp
+  - /assets/uploads/PBL004.webp
+  - /assets/uploads/PBL006.webp
+  - /assets/uploads/PBL009.webp
+  - /assets/uploads/PBL010.webp
+  - /assets/uploads/PBL011.webp
+  - /assets/uploads/PBL012.webp
 summary: Food-grade kraft bowl for soup, noodles and takeaway meals, with a clear lid and optional custom printing.
 specs:
   - label: Material
@@ -12,6 +20,7 @@ specs:
   - label: Sizes
     value: Quoted to order
 packaging: Nested in sleeves, carton packed
+moq: ''
 published: true
 featured: true
 ---
