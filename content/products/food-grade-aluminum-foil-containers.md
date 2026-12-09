@@ -7,12 +7,22 @@ images:
   - /assets/uploads/AFC003.webp
   - /assets/uploads/AFC004.webp
   - /assets/uploads/AFC005.webp
-summary: Custom sizes, printing and packaging are available for every item in this range.
-specs: []
-packaging: According to your requirement
+summary: Boasting outstanding heat conductivity and a wide temperature range, they can be used in freezers, refrigerators and ovens for baking, reheating and roasting. The foil creates an effective barrier against grease, moisture and light to lock in food aroma and freshness.
+specs:
+  - label: Materials
+    value: Aluminum Foil
+  - label: Usage
+    value: used in freezers, refrigerators and ovens
+packaging: Paper Carton/Plastic Bag
 moq: ''
 published: true
 featured: false
 ---
 
-Food-grade aluminum foil containers, oven & freezer safe, leak-resistant and 100% recyclable. Ideal for takeaway, catering, baking and ready meals. Custom sizes and private labeling are welcome.
+Aluminum Foil Containers are made of high-quality food-grade aluminum foil that meets international food safety standards. They are non-toxic, odorless, with smooth curled edges to prevent cuts.
+
+- Freezer & oven safe, excellent heat performance
+- Grease & moisture barrier, preserve food flavor
+- 100% recyclable, eco-friendly
+- Multiple sizes & shapes
+- Custom printing and matching lids supported
