@@ -1,0 +1,27 @@
+---
+name: Disposable Disposable Gloves
+category: disposable-gloves
+images:
+  - /assets/uploads/DG001.webp
+  - /assets/uploads/DG002.webp
+  - /assets/uploads/DG003.webp
+  - /assets/uploads/DG004.webp
+  - /assets/uploads/DG005.webp
+summary: Reliable disposable gloves for food handling, cleaning and catering. Flexible, comfortable and tear-resistant. Protect hands from grease, dirt and contaminants. Available in multiple materials and sizes. Custom packaging is accepted.
+specs:
+  - label: Size
+    value: Customized
+packaging: Paper Carton or Plastic Bag
+moq: ''
+published: true
+featured: false
+---
+
+Our disposable gloves are food-contact safe, flexible and tear-resistant. They create a reliable barrier against oil, dirt and contaminants for food service, catering, cleaning and daily use. We supply different materials (HDPE, LDPE, TPE, nitrile etc.) and full size options. Custom printed packaging is available to support your private label. Stable quality, competitive price and fast lead time.
+
+- Food-safe for food contact 
+- Comfortable fit & good flexibility 
+- Effective barrier against dirt, oil and grime 
+- Widely used in catering, kitchen, cleaning & household 
+- Various sizes and materials
+- Custom packaging supported
