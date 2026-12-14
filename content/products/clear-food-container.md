@@ -1,5 +1,5 @@
 ---
-name: Clear Rectangular Food Container
+name: Clear Plastic Bowl and Food Container
 category: plastic-fast-food-box
 images:
   - /assets/uploads/clear-food-container.webp
