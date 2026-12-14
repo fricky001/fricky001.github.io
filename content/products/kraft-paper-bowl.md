@@ -1,5 +1,5 @@
 ---
-name: Kraft Paper Bowl with Lid
+name: Kraft Paper Bowl & Food Container w/wt Lid
 category: paper-bowl
 images:
   - /assets/uploads/kraft-paper-bowl.webp
