@@ -11,6 +11,12 @@ images:
   - /assets/uploads/PBL010.webp
   - /assets/uploads/PBL011.webp
   - /assets/uploads/PBL012.webp
+  - /assets/uploads/001-1.webp
+  - /assets/uploads/002-1.webp
+  - /assets/uploads/003 .webp
+  - /assets/uploads/004-1.webp
+  - /assets/uploads/005-1.webp
+  - /assets/uploads/006-1.webp
 summary: Food-grade kraft bowl for soup, noodles and takeaway meals, with a clear lid and optional custom printing.
 specs:
   - label: Material
@@ -18,7 +24,9 @@ specs:
   - label: Lid
     value: Clear PET lid, optional
   - label: Sizes
-    value: Quoted to order
+    value: As you requested
+  - label: Color
+    value: Custom
 packaging: Nested in sleeves, carton packed
 moq: ''
 published: true
