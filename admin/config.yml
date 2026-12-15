@@ -266,21 +266,29 @@ collections:
             name: intro
             widget: text
             required: false
-          - label: 影片说明文字
-            name: caption
-            widget: string
-            required: false
-            hint: 显示在影片下方，例如 Factory tour · Quanzhou, Fujian, China
           - label: 工厂影片
-            name: video
-            widget: file
+            name: videos
+            widget: list
             required: false
-            hint: 上传 MP4（H.264 编码，浏览器才播得动）；建议 10MB 以内，GitHub 单档上限 100MB
-          - label: 影片封面
-            name: poster
-            widget: image
-            required: false
-            hint: 还没按播放时显示的图片，建议 960×540，格式 jpg/png
+            label_singular: 影片
+            hint: 可加多支影片；点「添加影片」可再加一支
+            summary: "{{fields.caption}}"
+            fields:
+              - label: 影片
+                name: video
+                widget: file
+                required: true
+                hint: 上传 MP4（H.264 编码，浏览器才播得动）；建议 10MB 以内，GitHub 单档上限 100MB
+              - label: 影片封面
+                name: poster
+                widget: image
+                required: false
+                hint: 还没按播放时显示的图片，建议 960×540，格式 jpg/png
+              - label: 说明文字
+                name: caption
+                widget: string
+                required: false
+                hint: 显示在这支影片下方，例如 Factory tour · Quanzhou, Fujian, China
           - label: 工厂介绍正文
             name: body
             widget: markdown

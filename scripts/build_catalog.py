@@ -285,13 +285,14 @@ SETTINGS = load_settings()
 
 
 def load_factory():
-    """content/settings/factory.yml：工厂页面的标题、简介、影片/封面路径与正文。"""
+    """content/settings/factory.yml：工厂页面的标题、简介、影片清单与正文。
+
+    videos 是清单（可放多支影片）；旧版单一 video / poster / caption 仍兼容。
+    """
     data = {
         "title": "Inside our factory",
         "intro": "",
-        "caption": "",
-        "video": "",
-        "poster": "",
+        "videos": [],
         "body": "",
     }
     path = ROOT / "content" / "settings" / "factory.yml"
@@ -301,9 +302,18 @@ def load_factory():
     if not text.startswith("---"):
         text = "---\n" + text + "\n---\n"
     fm, _ = parse_frontmatter(text)
-    for key in data:
+    for key in ("title", "intro", "body"):
         value = fm.get(key, "")
         data[key] = value if isinstance(value, str) else ""
+    videos = [v for v in (fm.get("videos", []) or [])
+              if isinstance(v, dict) and v.get("video")]
+    if not videos and fm.get("video"):
+        videos = [{
+            "video": fm.get("video", ""),
+            "poster": fm.get("poster", ""),
+            "caption": fm.get("caption", ""),
+        }]
+    data["videos"] = videos
     return data
 
 
@@ -797,16 +807,16 @@ def quote_button(label="Request a quote", href="/contact/", primary=True):
 
 # ── 首頁 ────────────────────────────────────────────────
 
-def factory_video_html():
-    """工廠影片 + 封面；路徑來自 content/settings/factory.yml（後台「工廠頁面」可改）。"""
-    video = str(FACTORY.get("video", "") or "").strip().lstrip("/")
+def factory_video_block(item):
+    """單支影片 + 封面 + 說明。item 是 factory.yml videos 清單的一項。"""
+    video = str(item.get("video", "") or "").strip().lstrip("/")
     if not video or not (ROOT / video).is_file():
         return ""
-    poster = str(FACTORY.get("poster", "") or "").strip().lstrip("/")
+    poster = str(item.get("poster", "") or "").strip().lstrip("/")
     poster_attr = ""
     if poster and (ROOT / poster).is_file():
         poster_attr = f'\n             poster="{url_path(poster)}"'
-    caption = str(FACTORY.get("caption", "") or "").strip()
+    caption = str(item.get("caption", "") or "").strip()
     caption_html = (f'\n      <p class="cat-photo-note">{esc(caption)}</p>'
                     if caption else "")
     return f"""<div class="factory-video">
@@ -818,9 +828,20 @@ def factory_video_html():
     </div>"""
 
 
+def factory_video_html(only_first=False):
+    """全部工廠影片；only_first=True 時只取第一支（關於頁用）。"""
+    blocks = [factory_video_block(item) for item in (FACTORY.get("videos") or [])]
+    blocks = [b for b in blocks if b]
+    if not blocks:
+        return ""
+    if only_first:
+        return blocks[0]
+    return '<div class="factory-videos">' + "".join(blocks) + "</div>"
+
+
 def factory_section(section_class="intro-section intro-section-alt"):
     """關於頁用的工廠影片區塊；標題、簡介、影片都來自 factory.yml。"""
-    video = factory_video_html()
+    video = factory_video_html(only_first=True)
     if not video:
         return ""
     title = str(FACTORY.get("title", "") or "Inside our factory")

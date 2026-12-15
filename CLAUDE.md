@@ -1,4 +1,4 @@
-# 森拓实业官网（Centor）
+﻿# 森拓实业官网（Centor）
 
 `Yongchun Centor Trading Co., Ltd` 的一次性餐具 B2B 英文官网，纯静态，部署在 GitHub Pages
 （main 分支），绑定 `www.centorindustry.com`。
@@ -17,7 +17,7 @@
 - 分类清单：`scripts/data/categories.json`（唯一来源）。改完执行
   `python scripts/gen_cms_options.py` 把选项同步到 `admin/config.yml`。
 - 图片：`assets/uploads/`；卡片缩图由 `scripts/make_thumbs.py` 产生到 `assets/thumbs/`。
-- 工厂影片与封面：路径写在 `content/settings/factory.yml`（目前是 `assets/video/factory-tour.mp4` 与 `factory-tour-poster.jpg`）；后台「工厂页面」可换。首页不再显示工厂区块，`/factory/` 与关于页共用这一份。
+- 工厂影片与封面：路径写在 `content/settings/factory.yml`（目前是 `assets/video/factory-tour.mp4` 与 `factory-tour-poster.jpg`）；后台「工厂页面」可换。首页不再显示工厂区块，`/factory/` 显示 `videos` 清单里的全部影片（关于页只显示第一支），共用的还有标题、简介与正文。
 - 品牌图示：`scripts/make_icons.py` 产生 `logo.png`、`favicon.ico`、`icon-96/192.png`、
   `apple-touch-icon.png`（全部用程序画，不依赖设计档）。
 - 公司资料（名称、邮箱、电话、地址）只在 `content/settings/company.yml`，页首页尾与

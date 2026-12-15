@@ -1286,3 +1286,14 @@
   margin: 30px auto 0;
 }
 .factory-copy p:first-child { margin-top: 0; }
+
+/* Factory videos: grid when more than one video */
+.factory-videos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+.factory-videos .factory-video { max-width: none; margin: 0; }
+@media (max-width: 900px) {
+  .factory-videos { grid-template-columns: 1fr; }
+}
