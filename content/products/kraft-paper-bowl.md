@@ -24,9 +24,9 @@ specs:
   - label: Lid
     value: Clear PET lid, optional
   - label: Sizes
-    value: As you requested
+    value: As per your request
   - label: Color
-    value: Custom
+    value: As per your request
 packaging: Nested in sleeves, carton packed
 moq: ''
 published: true
