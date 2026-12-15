@@ -1,4 +1,4 @@
-name: Build site
+﻿name: Build site
 
 on:
   push:
@@ -51,7 +51,7 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           # 这里要涵盖 build_catalog.py 产出的每一个路径，漏掉的线上就不会更新
           git add -A index.html 404.html sitemap.xml robots.txt \
-                     products category product about contact articles \
+                     products category product about contact factory articles \
                      assets/thumbs
           git diff --staged --quiet && echo "No changes to commit." || \
             git commit -m "chore: rebuild site [skip ci]"
