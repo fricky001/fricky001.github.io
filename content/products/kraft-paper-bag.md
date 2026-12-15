@@ -4,8 +4,14 @@ category: paper-bag
 images:
   - /assets/uploads/kraft-paper-bag.webp
   - /assets/uploads/PB002.webp
-  - /assets/uploads/PB003.webp
-  - /assets/uploads/PB004.webp
+  - /assets/uploads/001.webp
+  - /assets/uploads/002.webp
+  - /assets/uploads/003.webp
+  - /assets/uploads/004.webp
+  - /assets/uploads/005.webp
+  - /assets/uploads/006.webp
+  - /assets/uploads/007.webp
+  - /assets/uploads/008.webp
 summary: Brown kraft bag with twisted paper handles for takeaway, bakery and retail; custom sizes and printing.
 specs:
   - label: Material
@@ -13,7 +19,9 @@ specs:
   - label: Handles
     value: Twisted paper
   - label: Printing
-    value: Custom, up to 4 colours
+    value: As you requested
+  - label: Size
+    value: As you requested
 packaging: Flat packed in cartons
 moq: ''
 published: true
