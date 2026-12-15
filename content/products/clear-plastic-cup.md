@@ -11,6 +11,11 @@ images:
   - /assets/uploads/PCP009-1.webp
   - /assets/uploads/PCP010-1.webp
   - /assets/uploads/PCP011.webp
+  - /assets/uploads/005-2.webp
+  - /assets/uploads/006-2.webp
+  - /assets/uploads/008-1.webp
+  - /assets/uploads/009.webp
+  - /assets/uploads/011.webp
 summary: Clear cup for cold drinks, bubble tea and desserts, with flat or dome lids and straw options.
 specs:
   - label: Material
@@ -18,7 +23,7 @@ specs:
   - label: Lids
     value: Flat and dome
   - label: Sizes
-    value: Quoted to order
+    value: As per your request
 packaging: Sleeved cups, carton packed
 moq: ''
 published: true
