@@ -1,4 +1,4 @@
-﻿/* ===================================================
+/* ===================================================
    CATALOG PAGES — Centor product & article pages
    Same design language as intro.css: paper background, deep green accent, rounded cards
    （行動優先，桌機以 min-width 逐步增強）
@@ -1271,8 +1271,11 @@
 /* Factory video */
 .factory-video { max-width: 960px; margin: 0 auto; }
 .factory-video video {
-  width: 100%;
+  width: auto;
+  max-width: 100%;
+  max-height: 560px;
   height: auto;
+  margin: 0 auto;
   display: block;
   background: #000;
   border-radius: var(--radius-md);
@@ -1288,12 +1291,19 @@
 .factory-copy p:first-child { margin-top: 0; }
 
 /* Factory videos: grid when more than one video */
+
+
+/* Factory gallery: mixed landscape/portrait clips, one per row, centred */
 .factory-videos {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
 }
-.factory-videos .factory-video { max-width: none; margin: 0; }
-@media (max-width: 900px) {
-  .factory-videos { grid-template-columns: 1fr; }
+.factory-videos .factory-video { width: 100%; max-width: 100%; margin: 0; }
+.factory-videos .factory-video video {
+  width: auto;
+  max-width: 100%;
+  max-height: 560px;
+  margin: 0 auto;
 }
