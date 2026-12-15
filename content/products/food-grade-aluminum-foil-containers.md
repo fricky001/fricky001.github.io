@@ -18,7 +18,7 @@ specs:
   - label: Usage
     value: used in freezers, refrigerators and ovens
   - label: Size
-    value: As you requested
+    value: As per you request
 packaging: Paper Carton/Plastic Bag
 moq: ''
 published: true
