@@ -4,7 +4,11 @@ category: aluminum-foil-container
 images:
   - /assets/uploads/AFC001.webp
   - /assets/uploads/AFC002.webp
-  - /assets/uploads/AFC003.webp
+  - /assets/uploads/01.webp
+  - /assets/uploads/02.webp
+  - /assets/uploads/03.webp
+  - /assets/uploads/04.webp
+  - /assets/uploads/05.webp
   - /assets/uploads/AFC004.webp
   - /assets/uploads/AFC005.webp
 summary: Boasting outstanding heat conductivity and a wide temperature range, they can be used in freezers, refrigerators and ovens for baking, reheating and roasting. The foil creates an effective barrier against grease, moisture and light to lock in food aroma and freshness.
@@ -13,6 +17,8 @@ specs:
     value: Aluminum Foil
   - label: Usage
     value: used in freezers, refrigerators and ovens
+  - label: Size
+    value: As you requested
 packaging: Paper Carton/Plastic Bag
 moq: ''
 published: true
