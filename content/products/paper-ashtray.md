@@ -15,7 +15,9 @@ specs:
   - label: Core
     value: Sand, fire resistant
   - label: Printing
-    value: Custom
+    value: As per your request
+  - label: Color
+    value: As per your request
 packaging: Sleeved, carton packed
 moq: ''
 published: true
