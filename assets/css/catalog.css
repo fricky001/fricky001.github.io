@@ -1279,3 +1279,10 @@
   box-shadow: var(--shadow-card);
 }
 .factory-video .cat-photo-note { margin-top: 10px; }
+
+/* Factory page: text under the video */
+.factory-copy {
+  max-width: 760px;
+  margin: 30px auto 0;
+}
+.factory-copy p:first-child { margin-top: 0; }

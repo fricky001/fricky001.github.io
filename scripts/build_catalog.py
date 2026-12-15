@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
 build_catalog.py
@@ -168,6 +168,10 @@ def parse_frontmatter(text):
         elif indent > 0 and m and cur_dict is not None:
             cur_dict[m.group(1)] = _scalar(_strip_comment(m.group(2)))
 
+    # 區塊字串剛好在檔案最後一個欄位時，迴圈結束前還沒有收尾
+    if block_key is not None:
+        close_block()
+
     body = "\n".join(lines[end + 1:]).strip()
     return data, body
 
@@ -278,6 +282,32 @@ def load_settings():
 
 
 SETTINGS = load_settings()
+
+
+def load_factory():
+    """content/settings/factory.yml：工厂页面的标题、简介、影片/封面路径与正文。"""
+    data = {
+        "title": "Inside our factory",
+        "intro": "",
+        "caption": "",
+        "video": "",
+        "poster": "",
+        "body": "",
+    }
+    path = ROOT / "content" / "settings" / "factory.yml"
+    if not path.is_file():
+        return data
+    text = path.read_text(encoding="utf-8").lstrip("\ufeff")
+    if not text.startswith("---"):
+        text = "---\n" + text + "\n---\n"
+    fm, _ = parse_frontmatter(text)
+    for key in data:
+        value = fm.get(key, "")
+        data[key] = value if isinstance(value, str) else ""
+    return data
+
+
+FACTORY = load_factory()
 
 
 def load_categories():
@@ -449,6 +479,7 @@ def icon(name, size=14):
 
 NAV = [
     ("Home", "/"),
+    ("Factory", "/factory/"),
     ("Products", "/products/"),
     ("About", "/about/"),
     ("Contact", "/contact/"),
@@ -585,6 +616,7 @@ def page_footer():
       <div class="intro-footer-col">
         <h4>Company</h4>
         <ul>
+          <li><a href="/factory/">Factory</a></li>
           <li><a href="/about/">About us</a></li>
           <li><a href="/contact/">Contact</a></li>
           <li><a href="/articles/">Articles</a></li>
@@ -765,21 +797,38 @@ def quote_button(label="Request a quote", href="/contact/", primary=True):
 
 # ── 首頁 ────────────────────────────────────────────────
 
+def factory_video_html():
+    """工廠影片 + 封面；路徑來自 content/settings/factory.yml（後台「工廠頁面」可改）。"""
+    video = str(FACTORY.get("video", "") or "").strip().lstrip("/")
+    if not video or not (ROOT / video).is_file():
+        return ""
+    poster = str(FACTORY.get("poster", "") or "").strip().lstrip("/")
+    poster_attr = ""
+    if poster and (ROOT / poster).is_file():
+        poster_attr = f'\n             poster="{url_path(poster)}"'
+    caption = str(FACTORY.get("caption", "") or "").strip()
+    caption_html = (f'\n      <p class="cat-photo-note">{esc(caption)}</p>'
+                    if caption else "")
+    return f"""<div class="factory-video">
+      <video controls playsinline preload="none" width="960" height="540"{poster_attr}>
+        <source src="{url_path(video)}" type="video/mp4">
+        Your browser does not support the video tag.
+        <a href="{url_path(video)}">Download the factory video</a>.
+      </video>{caption_html}
+    </div>"""
+
+
 def factory_section(section_class="intro-section intro-section-alt"):
-    """工厂影片区块；影片与封面图放在 assets/video/。"""
+    """關於頁用的工廠影片區塊；標題、簡介、影片都來自 factory.yml。"""
+    video = factory_video_html()
+    if not video:
+        return ""
+    title = str(FACTORY.get("title", "") or "Inside our factory")
+    intro = str(FACTORY.get("intro", "") or "")
     return f"""<section class="{section_class}" id="factory">
   <div class="intro-container">
-    {section_heading("FACTORY", "Inside our factory",
-                     "Paper cups, bowls and bags produced and packed in Quanzhou, Fujian.")}
-    <div class="factory-video">
-      <video controls playsinline preload="none" width="960" height="540"
-             poster="/assets/video/factory-tour-poster.jpg">
-        <source src="/assets/video/factory-tour.mp4" type="video/mp4">
-        Your browser does not support the video tag.
-        <a href="/assets/video/factory-tour.mp4">Download the factory video</a>.
-      </video>
-      <p class="cat-photo-note">Factory tour · Quanzhou, Fujian, China · 20 seconds</p>
-    </div>
+    {section_heading("FACTORY", title, intro)}
+    {video}
   </div>
 </section>
 
@@ -878,7 +927,7 @@ def build_home_page(products):
   </div>
 </section>
 
-{factory_section()}<section class="intro-section" id="contact">
+<section class="intro-section intro-section-alt" id="contact">
   <div class="intro-container">
     {section_heading("CONTACT", "Tell us what you need",
                      "Send the item, size, printing and quantity — we will reply with a quotation.")}
@@ -1387,6 +1436,64 @@ def build_about_page():
     )
 
 
+# ── 工廠頁面 ────────────────────────────────────────────
+
+def build_factory_page():
+    title = str(FACTORY.get("title", "") or "Inside our factory")
+    intro = str(FACTORY.get("intro", "") or "")
+    video = factory_video_html()
+    body = md_to_html(str(FACTORY.get("body", "") or ""), min_heading=2)
+    video_block = f"    {video}\n" if video else ""
+    body_block = f'    <div class="cat-desc factory-copy">{body}</div>\n' if body else ""
+
+    main = f"""<section class="intro-subhero">
+  <div class="intro-container">
+    {breadcrumb([("Home", "/"), ("Factory", None)])}
+    <h1>{esc(title)}</h1>
+    <p>{esc(intro)}</p>
+  </div>
+</section>
+
+<section class="intro-section">
+  <div class="intro-container">
+{video_block}{body_block}  </div>
+</section>
+
+<section class="intro-section intro-section-alt">
+  <div class="intro-container">
+    {section_heading("OUR LOCATIONS", "Company office and factory",
+                     "Both in Quanzhou, Fujian, within an hour of each other.")}
+    <div class="intro-cat-grid home-contact-grid">
+      <div class="intro-cat-card">
+        <h3>{icon("pin", 18)} Company address</h3>
+        <p>{esc(SETTINGS['company_address'])}</p>
+      </div>
+      <div class="intro-cat-card">
+        <h3>{icon("factory", 18)} Factory address</h3>
+        <p>{esc(SETTINGS['factory_address'])}</p>
+      </div>
+      <div class="intro-cat-card">
+        <h3>{icon("box", 18)} What we make</h3>
+        <p>Paper cups, bowls and bags, plastic cups, fast food boxes, trash bags and more.</p>
+        <div class="intro-hero-actions" style="justify-content:flex-start;">
+          {quote_button("See products", "/products/", primary=False)}
+        </div>
+      </div>
+    </div>
+    <div class="home-cta">
+      <p>Send us your requirement and we will quote within one working day.</p>
+      {quote_button("Contact us", "/contact/")}
+    </div>
+  </div>
+</section>"""
+
+    return render_page(
+        title=f"Factory — {SETTINGS['short_name']}",
+        description=intro or "Inside our factory in Quanzhou, Fujian, China.",
+        path="factory/", main_html=main, active_url="/factory/",
+    )
+
+
 # ── 聯絡我們 ────────────────────────────────────────────
 
 def build_contact_page():
@@ -1596,7 +1703,7 @@ def build_404_page():
 
 def build_sitemap(products, articles):
     today = datetime.now(TAIPEI).date().isoformat()
-    urls = [("", "1.0"), ("products/", "0.9"), ("about/", "0.7"),
+    urls = [("", "1.0"), ("factory/", "0.7"), ("products/", "0.9"), ("about/", "0.7"),
             ("contact/", "0.8"), ("articles/", "0.6")]
     urls += [(f"category/{c['slug']}/", "0.8") for c in CATEGORIES]
     urls += [(p["url"].lstrip("/"), "0.6") for p in products]
@@ -1617,7 +1724,7 @@ def build_robots():
 # ── 主流程 ──────────────────────────────────────────────
 
 GENERATED_DIRS = ["category", "product", "products", "about", "contact",
-                  "articles", "catalog", "brand", "rental", "subsidy"]
+                  "factory", "articles", "catalog", "brand", "rental", "subsidy"]
 
 
 def main():
@@ -1634,6 +1741,8 @@ def main():
     (ROOT / "products" / "index.html").write_text(build_products_page(products), encoding="utf-8")
     (ROOT / "about").mkdir(exist_ok=True)
     (ROOT / "about" / "index.html").write_text(build_about_page(), encoding="utf-8")
+    (ROOT / "factory").mkdir(exist_ok=True)
+    (ROOT / "factory" / "index.html").write_text(build_factory_page(), encoding="utf-8")
     (ROOT / "contact").mkdir(exist_ok=True)
     (ROOT / "contact" / "index.html").write_text(build_contact_page(), encoding="utf-8")
     (ROOT / "articles").mkdir(exist_ok=True)

@@ -1,4 +1,4 @@
-﻿# 森拓实业官网（Centor）
+# 森拓实业官网（Centor）
 
 `Yongchun Centor Trading Co., Ltd` 的一次性餐具 B2B 英文官网，纯静态，部署在 GitHub Pages
 （main 分支），绑定 `www.centorindustry.com`。
@@ -13,11 +13,11 @@
   `catalog.css`（产品与文章页）。改颜色只改变数。
 - 内容：`content/products/*.md`、`content/articles/*.md`、`content/settings/company.yml`，
   由后台（Sveltia CMS，`admin/`）维护，栏位契约见 `docs/商品內容整理規則.md`。
+- 工厂页面：`content/settings/factory.yml`（后台「工厂页面」）；`/factory/` 与关于页的 FACTORY 区块共用这份标题、简介、影片、封面与正文。导航顺序：Home、Factory、Products、About、Contact、Articles。
 - 分类清单：`scripts/data/categories.json`（唯一来源）。改完执行
   `python scripts/gen_cms_options.py` 把选项同步到 `admin/config.yml`。
 - 图片：`assets/uploads/`；卡片缩图由 `scripts/make_thumbs.py` 产生到 `assets/thumbs/`。
-- 工厂影片：`assets/video/factory-tour.mp4`（H.264 + AAC，960×540，约 2.8MB）与封面 `factory-tour-poster.jpg`；
-  首页与关于页的 FACTORY 区块引用这两个文件，换影片时保持文件名即可。
+- 工厂影片与封面：路径写在 `content/settings/factory.yml`（目前是 `assets/video/factory-tour.mp4` 与 `factory-tour-poster.jpg`）；后台「工厂页面」可换。首页不再显示工厂区块，`/factory/` 与关于页共用这一份。
 - 品牌图示：`scripts/make_icons.py` 产生 `logo.png`、`favicon.ico`、`icon-96/192.png`、
   `apple-touch-icon.png`（全部用程序画，不依赖设计档）。
 - 公司资料（名称、邮箱、电话、地址）只在 `content/settings/company.yml`，页首页尾与

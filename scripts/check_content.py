@@ -43,7 +43,7 @@ def main():
         except yaml.YAMLError as exc:
             errors.append(f"{path.relative_to(ROOT)}: {exc}".replace("\n", " "))
 
-    for rel in ("content/settings/company.yml",):
+    for rel in ("content/settings/company.yml", "content/settings/factory.yml"):
         path = ROOT / rel
         if path.is_file():
             try:

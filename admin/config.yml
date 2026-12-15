@@ -247,3 +247,41 @@ collections:
             name: factory_address
             widget: text
             required: false
+
+  # ── 工厂页面（标题、影片、封面、正文） ──────────────────
+  - name: factory
+    label: 工厂页面
+    label_singular: 工厂页面
+    files:
+      - name: factory
+        label: 工厂页面
+        file: content/settings/factory.yml
+        format: yaml
+        fields:
+          - label: 页面标题
+            name: title
+            widget: string
+            required: true
+          - label: 一句话简介
+            name: intro
+            widget: text
+            required: false
+          - label: 影片说明文字
+            name: caption
+            widget: string
+            required: false
+            hint: 显示在影片下方，例如 Factory tour · Quanzhou, Fujian, China
+          - label: 工厂影片
+            name: video
+            widget: file
+            required: false
+            hint: 上传 MP4（H.264 编码，浏览器才播得动）；建议 10MB 以内，GitHub 单档上限 100MB
+          - label: 影片封面
+            name: poster
+            widget: image
+            required: false
+            hint: 还没按播放时显示的图片，建议 960×540，格式 jpg/png
+          - label: 工厂介绍正文
+            name: body
+            widget: markdown
+            required: false
