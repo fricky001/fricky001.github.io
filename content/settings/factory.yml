@@ -4,12 +4,12 @@ videos:
   - video: /assets/video/factory-line.mp4
     poster: /assets/video/factory-line-poster.jpg
     caption: Production line · Quanzhou, Fujian
-  - video: /assets/video/factory-tour.mp4
-    poster: /assets/video/factory-tour-poster.jpg
-    caption: Factory tour · Quanzhou, Fujian, China
   - video: /assets/video/factory-warehouse.mp4
     poster: /assets/video/factory-warehouse-poster.jpg
     caption: Warehouse & packing · Quanzhou, Fujian
+  - video: /assets/video/factory-tour.mp4
+    poster: /assets/video/factory-tour-poster.jpg
+    caption: Factory tour · Quanzhou, Fujian, China
 body: |-
   Our factory follows international food-contact regulations. Sizes, printing,
   colours and packaging are made to the buyer's specification, with samples
