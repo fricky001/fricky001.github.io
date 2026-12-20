@@ -12,6 +12,7 @@ images:
   - /assets/uploads/7.webp
   - /assets/uploads/主图-9-1.webp
   - /assets/uploads/主图-10.webp
+  - /assets/uploads/0addf2811656840af2612930922728e1.webp
   - /assets/uploads/4.webp
   - /assets/uploads/3.webp
   - /assets/uploads/sku-3-大号叉勺带纸巾套装50套.webp
