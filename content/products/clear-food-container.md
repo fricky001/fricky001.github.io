@@ -8,6 +8,15 @@ images:
   - /assets/uploads/PFFB004.webp
   - /assets/uploads/PFFB005.webp
   - /assets/uploads/PFFB006.webp
+  - /assets/uploads/1-1.webp
+  - /assets/uploads/详情-2.webp
+  - /assets/uploads/详情-6-1.webp
+  - /assets/uploads/主图-8.webp
+  - /assets/uploads/主图-9.webp
+  - /assets/uploads/主图-18.webp
+  - /assets/uploads/sku-9-750ml【牛皮方形纸碗】+PP盖.webp
+  - /assets/uploads/sku-19-650ml【白卡纸方碗】+纸盖.webp
+  - /assets/uploads/sku-20-750ml【白卡纸方碗】-无盖.webp
 summary: Clear container with matching lid for takeaway meals, salads and delivery orders.
 specs:
   - label: Material
