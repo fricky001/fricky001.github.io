@@ -12,6 +12,10 @@ images:
   - /assets/uploads/详情-1.webp
   - /assets/uploads/详情-20.webp
   - /assets/uploads/主图-1-2.webp
+  - /assets/uploads/详情-18.webp
+  - /assets/uploads/详情-23.webp
+  - /assets/uploads/详情-28.webp
+  - /assets/uploads/详情-25.webp
   - /assets/uploads/主图-5-1.webp
 summary: Disposable Plastic Tablecloth | Waterproof & stain-proof, convenient for parties and catering. Custom print supported.
 specs:
