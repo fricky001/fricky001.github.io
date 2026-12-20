@@ -7,6 +7,7 @@ images:
   - /assets/uploads/001.webp
   - /assets/uploads/002.webp
   - /assets/uploads/003.webp
+  - /assets/uploads/详情-9-2.webp
   - /assets/uploads/主图-2.webp
   - /assets/uploads/详情-6-4.webp
   - /assets/uploads/详情-8.webp
