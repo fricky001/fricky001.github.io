@@ -9,9 +9,9 @@ images:
   - /assets/uploads/主图-5-2.webp
   - /assets/uploads/DG005.webp
   - /assets/uploads/DG004.webp
+  - /assets/uploads/详情-12.webp
   - /assets/uploads/详情-11.webp
   - /assets/uploads/DG002.webp
-  - /assets/uploads/详情-12.webp
   - /assets/uploads/详情-14.webp
 summary: Reliable disposable gloves for food handling, cleaning and catering. Flexible, comfortable and tear-resistant. Protect hands from grease, dirt and contaminants. Available in multiple materials and sizes. Custom packaging is accepted.
 specs:
