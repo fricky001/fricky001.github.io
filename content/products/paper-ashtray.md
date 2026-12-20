@@ -10,9 +10,9 @@ images:
   - /assets/uploads/PA006 .webp
   - /assets/uploads/8 (1)-1.webp
   - /assets/uploads/8 (2).webp
+  - /assets/uploads/详情-5.webp
   - /assets/uploads/详情-2-1.webp
   - /assets/uploads/详情-4.webp
-  - /assets/uploads/详情-5.webp
   - /assets/uploads/详情-6-3.webp
 summary: Disposable paper ashtray with a sand core for hotels, restaurants and outdoor smoking areas.
 specs:
