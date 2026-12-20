@@ -12,6 +12,10 @@ images:
   - /assets/uploads/006.webp
   - /assets/uploads/007.webp
   - /assets/uploads/008.webp
+  - /assets/uploads/详情-6-4.webp
+  - /assets/uploads/详情-7-1.webp
+  - /assets/uploads/详情-8.webp
+  - /assets/uploads/主图-2.webp
 summary: Brown kraft bag with twisted paper handles for takeaway, bakery and retail; custom sizes and printing.
 specs:
   - label: Material
