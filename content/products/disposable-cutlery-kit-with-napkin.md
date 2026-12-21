@@ -2,6 +2,7 @@
 name: Disposable Cutlery Kit with Napkin
 category: cutlery-kit
 images:
+  - /assets/uploads/7.webp
   - /assets/uploads/CKP001.webp
   - /assets/uploads/CKP003.webp
   - /assets/uploads/CKP004.webp
@@ -9,7 +10,6 @@ images:
   - /assets/uploads/2.webp
   - /assets/uploads/CKP006.webp
   - /assets/uploads/6-1.webp
-  - /assets/uploads/7.webp
   - /assets/uploads/主图-9-1.webp
   - /assets/uploads/主图-10.webp
   - /assets/uploads/0addf2811656840af2612930922728e1.webp
