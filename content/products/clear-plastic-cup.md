@@ -35,4 +35,7 @@ supplied together, with straw and lid combinations to suit the drink.
 
 - Clear PP or PET body
 - Flat or dome lid
-- Sizes and packing quoted to order
+- Sip happy, sip easy
+- Clear cup, fresh sip
+- One cup, countless moments
+- Sizes and packing according to your requirement
