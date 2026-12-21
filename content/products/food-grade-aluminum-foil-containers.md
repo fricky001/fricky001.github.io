@@ -15,7 +15,6 @@ images:
   - /assets/uploads/详情-9-1.webp
   - /assets/uploads/主图-3.webp
   - /assets/uploads/主图-4.webp
-  - /assets/uploads/主图-5.webp
   - /assets/uploads/1.webp
   - /assets/uploads/主图-1-1.webp
 summary: Boasting outstanding heat conductivity and a wide temperature range, they can be used in freezers, refrigerators and ovens for baking, reheating and roasting. The foil creates an effective barrier against grease, moisture and light to lock in food aroma and freshness.
