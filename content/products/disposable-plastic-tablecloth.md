@@ -2,13 +2,13 @@
 name: Disposable Plastic Tablecloth
 category: plastic-tablecloth
 images:
+  - /assets/uploads/DPT006.webp
   - /assets/uploads/DPT001.webp
   - /assets/uploads/DPT002.webp
   - /assets/uploads/DPT003.webp
   - /assets/uploads/DPT004.webp
   - /assets/uploads/详情-6-2.webp
   - /assets/uploads/DPT005.webp
-  - /assets/uploads/DPT006.webp
   - /assets/uploads/详情-1.webp
   - /assets/uploads/详情-20.webp
   - /assets/uploads/主图-1-2.webp
