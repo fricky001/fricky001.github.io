@@ -2,6 +2,7 @@
 name: Printed Paper Cup 8-9 oz
 category: paper-cup
 images:
+  - /assets/uploads/PC013.webp
   - /assets/uploads/09_6e7db72c8d2d0de3d7908fbbdda88444_EN.webp
   - /assets/uploads/PC003.webp
   - /assets/uploads/PC004.webp
@@ -13,7 +14,6 @@ images:
   - /assets/uploads/PC010.webp
   - /assets/uploads/PC011.webp
   - /assets/uploads/PC012.webp
-  - /assets/uploads/PC013.webp
   - /assets/uploads/PC014.webp
   - /assets/uploads/PC015.webp
   - /assets/uploads/PC016.webp
