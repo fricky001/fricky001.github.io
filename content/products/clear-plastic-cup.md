@@ -3,14 +3,14 @@ name: Clear Plastic Cup w/wt Lid
 category: plastic-cup
 images:
   - /assets/uploads/clear-plastic-cup.webp
-  - /assets/uploads/PCP008.webp
-  - /assets/uploads/PCP002.webp
+  - /assets/uploads/PCP009-1.webp
   - /assets/uploads/PCP004-1.webp
   - /assets/uploads/PCP005.webp
   - /assets/uploads/PCP007.webp
-  - /assets/uploads/PCP009-1.webp
-  - /assets/uploads/PCP010-1.webp
   - /assets/uploads/PCP011.webp
+  - /assets/uploads/PCP002.webp
+  - /assets/uploads/PCP010-1.webp
+  - /assets/uploads/PCP008.webp
   - /assets/uploads/005-2.webp
   - /assets/uploads/006-2.webp
   - /assets/uploads/008-1.webp
