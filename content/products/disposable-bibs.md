@@ -1,5 +1,5 @@
 ---
-name: Disposable bibs
+name: Disposable Apron
 category: disposable-bib
 images:
   - /assets/uploads/详情-13.webp
@@ -17,10 +17,25 @@ images:
   - /assets/uploads/exec-48a713e8-9635-4844-9db2-d53b19abaca5.webp
   - /assets/uploads/exec-c82e52f9-9b5f-47b2-8fad-ce7e3ea45ca9.webp
   - /assets/uploads/主图-8-2.webp
-summary: ''
-specs: []
-packaging: ''
+summary: Disposable aprons for splash and stain protection. Hygienic, easy to wear and disposable after use.
+specs:
+  - label: Material
+    value: PE, Plastic, ect
+packaging: 'Package: Plastic Bag + Carton'
 moq: ''
 published: true
 featured: false
 ---
+
+Lightweight disposable aprons, waterproof & grease-proof. Food-safe, convenient single-use protection for restaurants, salons and cleaning work. No washing needed; OEM & bulk supply supported.
+
+- Waterproof & oil-resistant, effective against splashes and stains 
+- Food grade material, safe for food handling 
+- Lightweight & comfortable to wear 
+- Neck loop + waist tie design, secure fit 
+- Single use, hygienic, no cleaning needed 
+- Available in PE / CPE / non-woven options 
+- Disposable & convenient, easy storage 
+- Multiple sizes & colors for choice 
+- Custom printed logo & private label accepted 
+- Wholesale bulk supply, fast delivery
