@@ -23,7 +23,7 @@ specs:
     value: Paper，PP，HDPE, ECT
   - label: Size
     value: As per your request
-packaging: 'Package: Plastic Bag or Carton'
+packaging: Plastic Bag or Carton
 moq: ''
 published: true
 featured: false
