@@ -3,15 +3,15 @@ name: Kraft Paper Bag with Twisted Handles
 category: paper-bag
 images:
   - /assets/uploads/kraft-paper-bag.webp
-  - /assets/uploads/PB002.webp
-  - /assets/uploads/001.webp
-  - /assets/uploads/002.webp
-  - /assets/uploads/003.webp
-  - /assets/uploads/详情-9-2.webp
-  - /assets/uploads/主图-2.webp
   - /assets/uploads/详情-6-4.webp
   - /assets/uploads/详情-8.webp
   - /assets/uploads/详情-7-1.webp
+  - /assets/uploads/PB002.webp
+  - /assets/uploads/001.webp
+  - /assets/uploads/主图-2.webp
+  - /assets/uploads/详情-9-2.webp
+  - /assets/uploads/002.webp
+  - /assets/uploads/003.webp
   - /assets/uploads/004.webp
   - /assets/uploads/005.webp
   - /assets/uploads/006.webp
