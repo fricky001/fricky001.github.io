@@ -21,12 +21,12 @@ images:
 summary: Clear container with matching lid for takeaway meals, salads and delivery orders.
 specs:
   - label: Material
-    value: PP
+    value: Plastic,PP,HDPE, ect
   - label: Shape
     value: Rectangular, one or two compartments
   - label: Sizes
     value: Quoted to order
-packaging: Sleeved, carton packed
+packaging: Sleeved + Carton
 moq: ''
 published: true
 featured: true
