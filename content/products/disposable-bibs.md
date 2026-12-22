@@ -21,7 +21,7 @@ summary: Disposable aprons for splash and stain protection. Hygienic, easy to we
 specs:
   - label: Material
     value: PE, Plastic, ect
-packaging: 'Package: Plastic Bag + Carton'
+packaging: Plastic Bag + Carton
 moq: ''
 published: true
 featured: false
