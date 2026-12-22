@@ -2,21 +2,21 @@
 name: Paper Ashtray with Sand Core
 category: paper-ashtray
 images:
-  - /assets/uploads/paper-ashtray.webp
   - /assets/uploads/PA002.webp
-  - /assets/uploads/PA003.webp
+  - /assets/uploads/paper-ashtray.webp
   - /assets/uploads/PA004.webp
-  - /assets/uploads/PA005.webp
-  - /assets/uploads/PA006 .webp
-  - /assets/uploads/8 (1)-1.webp
   - /assets/uploads/8 (2).webp
-  - /assets/uploads/详情-5.webp
-  - /assets/uploads/详情-2-1.webp
+  - /assets/uploads/8 (1)-1.webp
   - /assets/uploads/详情-4.webp
+  - /assets/uploads/详情-2-1.webp
   - /assets/uploads/详情-6-3.webp
+  - /assets/uploads/PA003.webp
   - /assets/uploads/详情-5-1.webp
   - /assets/uploads/详情-4-1.webp
   - /assets/uploads/主图-4-2.webp
+  - /assets/uploads/PA005.webp
+  - /assets/uploads/详情-5.webp
+  - /assets/uploads/PA006 .webp
 summary: Disposable paper ashtray with a sand core for hotels, restaurants and outdoor smoking areas.
 specs:
   - label: Body
