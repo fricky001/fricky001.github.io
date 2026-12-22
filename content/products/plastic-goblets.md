@@ -12,14 +12,14 @@ images:
   - /assets/uploads/sku-2-GD123香槟杯.webp
   - /assets/uploads/6 (1).webp
   - /assets/uploads/6 (2).webp
-  - /assets/uploads/6 (3).webp
   - /assets/uploads/6 (4).webp
-  - /assets/uploads/详情-3.webp
-  - /assets/uploads/1 (1)-4.webp
-  - /assets/uploads/详情-2-3.webp
-  - /assets/uploads/1 (2)-2.webp
-  - /assets/uploads/详情-6-5.webp
   - /assets/uploads/主图-1-4.webp
+  - /assets/uploads/6 (3).webp
+  - /assets/uploads/详情-3.webp
+  - /assets/uploads/详情-6-5.webp
+  - /assets/uploads/详情-2-3.webp
+  - /assets/uploads/1 (1)-4.webp
+  - /assets/uploads/1 (2)-2.webp
 summary: Disposable Plastic Goblet, Shatterproof Food Grade Clear Wine Cup for Wedding Party Catering.
 specs:
   - label: Material
