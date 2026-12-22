@@ -2,11 +2,14 @@
 name: Clear Plastic Bowl and Food Container
 category: plastic-fast-food-box
 images:
+  - /assets/uploads/001-2.webp
   - /assets/uploads/clear-food-container.webp
+  - /assets/uploads/002-2.webp
   - /assets/uploads/PFFB005.webp
   - /assets/uploads/PFFB006.webp
   - /assets/uploads/1 (1)-1.webp
   - /assets/uploads/主图-4-3.webp
+  - /assets/uploads/003-1.webp
   - /assets/uploads/1 (2)-1.webp
   - /assets/uploads/1-1.webp
   - /assets/uploads/主图-8.webp
