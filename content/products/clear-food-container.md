@@ -7,6 +7,7 @@ images:
   - /assets/uploads/PFFB006.webp
   - /assets/uploads/1 (1)-1.webp
   - /assets/uploads/主图-4-3.webp
+  - /assets/uploads/1 (2)-1.webp
   - /assets/uploads/1-1.webp
   - /assets/uploads/主图-8.webp
   - /assets/uploads/主图-9.webp
@@ -17,7 +18,6 @@ images:
   - /assets/uploads/主图-2-1.webp
   - /assets/uploads/主图-3-4.webp
   - /assets/uploads/主图-5-4.webp
-  - /assets/uploads/1 (2)-1.webp
 summary: Clear container with matching lid for takeaway meals, salads and delivery orders.
 specs:
   - label: Material
