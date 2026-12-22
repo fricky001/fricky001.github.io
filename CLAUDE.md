@@ -41,7 +41,7 @@ CI（`.github/workflows/build-catalog.yml`）会在 `content/`、`assets/`、`sc
 - 产品列表在 `/products/`（全部商品＋分类筛选），分类页只列该分类；首页先显示 Featured products，再显示分类卡。
 - 产品网址来自英文名称（`{{fields.name}}`），上架后不要随意改名；文章网址是
   「日期＋短码」，标题可改。
-- 目前站上有 8 个示例商品；13 个分类中另有 5 个（Aluminum Foil Containers、Cutlery Kits、Disposable Gloves、Plastic Tablecloths、Paper Napkins）还没有商品，分类页会显示询价空白状态，后台新增商品后自动出现。
+- 分类共 16 个，前台顺序以 `scripts/data/categories.json` 为准（后台下拉、导航、页尾、筛选 chips 都照这个顺序）；目前 Food Trays、Plastic Goblets、Disposable Bibs 等分类还没有商品，分类页会显示询价空白状态。
 
 ## 部署与后台
 

@@ -75,18 +75,21 @@ collections:
         required: true
         # >>> CATEGORY_OPTIONS_START
         options:
+          - { label: "Plastic Cups", value: "plastic-cup" }
+          - { label: "Paper Cups", value: "paper-cup" }
+          - { label: "Plastic Fast Food Boxes", value: "plastic-fast-food-box" }
+          - { label: "Paper Bowls", value: "paper-bowl" }
           - { label: "Aluminum Foil Containers", value: "aluminum-foil-container" }
           - { label: "Cutlery Kits with Napkin", value: "cutlery-kit" }
           - { label: "Disposable Gloves", value: "disposable-gloves" }
+          - { label: "Paper Napkins", value: "paper-napkin" }
+          - { label: "Paper Bags", value: "paper-bag" }
+          - { label: "Food Trays", value: "food-tray" }
+          - { label: "Plastic Goblets", value: "plastic-goblet" }
+          - { label: "Paper Ashtrays", value: "paper-ashtray" }
           - { label: "Disposable Plastic Tablecloths", value: "plastic-tablecloth" }
           - { label: "Fresh-keeping Bags", value: "fresh-keeping-bag" }
-          - { label: "Paper Ashtrays", value: "paper-ashtray" }
-          - { label: "Paper Bags", value: "paper-bag" }
-          - { label: "Paper Bowls", value: "paper-bowl" }
-          - { label: "Paper Cups", value: "paper-cup" }
-          - { label: "Paper Napkins", value: "paper-napkin" }
-          - { label: "Plastic Cups", value: "plastic-cup" }
-          - { label: "Plastic Fast Food Boxes", value: "plastic-fast-food-box" }
+          - { label: "Disposable Bibs", value: "disposable-bib" }
           - { label: "Trash Bags", value: "trash-bag" }
         # <<< CATEGORY_OPTIONS_END
 

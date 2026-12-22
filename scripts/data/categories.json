@@ -1,5 +1,29 @@
 [
   {
+    "slug": "plastic-cup",
+    "name": "Plastic Cups",
+    "tagline": "PP & PET cups for cold drinks",
+    "description": "PP and PET cups for cold drinks, bubble tea and desserts, with dome or flat lids and straw options."
+  },
+  {
+    "slug": "paper-cup",
+    "name": "Paper Cups",
+    "tagline": "Hot & cold drink cups, 4–22 oz",
+    "description": "Single-wall and double-wall paper cups for hot and cold drinks, with matching lids, food-grade coatings and full-wrap custom printing."
+  },
+  {
+    "slug": "plastic-fast-food-box",
+    "name": "Plastic Fast Food Boxes",
+    "tagline": "Microwave-safe takeout containers",
+    "description": "Microwave-safe PP containers, clamshells and compartment boxes for takeaway meals, with custom colours and printing."
+  },
+  {
+    "slug": "paper-bowl",
+    "name": "Paper Bowls",
+    "tagline": "Soup, salad & takeaway bowls",
+    "description": "Soup, noodle, salad and takeaway bowls with matching lids, in PE or PLA lining, with custom sizes and printing."
+  },
+  {
     "slug": "aluminum-foil-container",
     "name": "Aluminum Foil Containers",
     "tagline": "Foil trays for takeaway & baking",
@@ -18,6 +42,36 @@
     "description": "PE and nitrile gloves for food handling and cleaning, in retail boxes or bulk cartons."
   },
   {
+    "slug": "paper-napkin",
+    "name": "Paper Napkins",
+    "tagline": "Cocktail, lunch & dinner sizes",
+    "description": "Cocktail, lunch and dinner napkins in food-grade paper, with custom printing and embossing."
+  },
+  {
+    "slug": "paper-bag",
+    "name": "Paper Bags",
+    "tagline": "Kraft & white takeaway bags",
+    "description": "Kraft and white paper bags for takeaway, bakery and retail, with twisted or flat handles and your logo printed."
+  },
+  {
+    "slug": "food-tray",
+    "name": "Food Trays",
+    "tagline": "Takeaway & catering trays",
+    "description": "Food trays for takeaway, catering and fast-food service, in paper or plastic, with custom sizes, colours and printing."
+  },
+  {
+    "slug": "plastic-goblet",
+    "name": "Plastic Goblets",
+    "tagline": "Party & event goblets",
+    "description": "Disposable plastic goblets for parties, events and catering, in clear or coloured plastic and custom colours."
+  },
+  {
+    "slug": "paper-ashtray",
+    "name": "Paper Ashtrays",
+    "tagline": "Disposable ashtrays for hospitality",
+    "description": "Disposable paper ashtrays for hotels, restaurants, lounges and outdoor areas, with custom shapes and printing available."
+  },
+  {
     "slug": "plastic-tablecloth",
     "name": "Disposable Plastic Tablecloths",
     "tagline": "Rolls or sheets for events",
@@ -30,46 +84,10 @@
     "description": "Food-grade storage bags in rolls for kitchens, supermarkets and retail packing, in standard or custom sizes."
   },
   {
-    "slug": "paper-ashtray",
-    "name": "Paper Ashtrays",
-    "tagline": "Disposable ashtrays for hospitality",
-    "description": "Disposable paper ashtrays for hotels, restaurants, lounges and outdoor areas, with custom shapes and printing available."
-  },
-  {
-    "slug": "paper-bag",
-    "name": "Paper Bags",
-    "tagline": "Kraft & white takeaway bags",
-    "description": "Kraft and white paper bags for takeaway, bakery and retail, with twisted or flat handles and your logo printed."
-  },
-  {
-    "slug": "paper-bowl",
-    "name": "Paper Bowls",
-    "tagline": "Soup, salad & takeaway bowls",
-    "description": "Soup, noodle, salad and takeaway bowls with matching lids, in PE or PLA lining, with custom sizes and printing."
-  },
-  {
-    "slug": "paper-cup",
-    "name": "Paper Cups",
-    "tagline": "Hot & cold drink cups, 4–22 oz",
-    "description": "Single-wall and double-wall paper cups for hot and cold drinks, with matching lids, food-grade coatings and full-wrap custom printing."
-  },
-  {
-    "slug": "paper-napkin",
-    "name": "Paper Napkins",
-    "tagline": "Cocktail, lunch & dinner sizes",
-    "description": "Cocktail, lunch and dinner napkins in food-grade paper, with custom printing and embossing."
-  },
-  {
-    "slug": "plastic-cup",
-    "name": "Plastic Cups",
-    "tagline": "PP & PET cups for cold drinks",
-    "description": "PP and PET cups for cold drinks, bubble tea and desserts, with dome or flat lids and straw options."
-  },
-  {
-    "slug": "plastic-fast-food-box",
-    "name": "Plastic Fast Food Boxes",
-    "tagline": "Microwave-safe takeout containers",
-    "description": "Microwave-safe PP containers, clamshells and compartment boxes for takeaway meals, with custom colours and printing."
+    "slug": "disposable-bib",
+    "name": "Disposable Bibs",
+    "tagline": "Restaurant & event bibs",
+    "description": "Disposable bibs for restaurants, airlines and events, in paper or plastic film, with custom printing."
   },
   {
     "slug": "trash-bag",

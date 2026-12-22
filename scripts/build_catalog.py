@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
 build_catalog.py
@@ -459,6 +459,9 @@ CAT_ICONS = {
     "cutlery-kit": '<path d="M7 3v6a2 2 0 0 0 4 0V3"/><path d="M9 11v10"/><path d="M16 3c-1.6 2.2-2.2 3.8-2.2 6.2 0 2 .8 3 2.2 3V21"/>',
     "disposable-gloves": '<path d="M7 13V6.5a1.5 1.5 0 0 1 3 0V12"/><path d="M10 12V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M13 12V7.5a1.5 1.5 0 0 1 3 0V13"/><path d="M16 13v-1.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-2a6 6 0 0 1-6-6v-2"/>',
     "plastic-tablecloth": '<path d="M3 9h18"/><path d="M5 9v10"/><path d="M19 9v10"/><path d="M5 14h14"/>',
+    "food-tray": '<path d="M4 10h16l-1.4 8.5a2 2 0 0 1-2 1.5H7.4a2 2 0 0 1-2-1.5z"/><path d="M4 10 6 4h12l2 6"/><path d="M9 14h6"/>',
+    "plastic-goblet": '<path d="M8 3h8l-1 7a3 3 0 0 1-6 0z"/><path d="M12 13v7"/><path d="M9 20h6"/>',
+    "disposable-bib": '<path d="M8 3c0 2 1.5 3 4 3s4-1 4-3"/><path d="M6 6c2 0 3 2 6 2s4-2 6-2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="2"/>',
 }
 
 
@@ -865,7 +868,7 @@ def build_home_page(products):
         'We reply within one working day.' if email else
         'Send your specification through the contact page. We reply within one working day.')
 
-    stats = [("13", "Product lines"), ("QC", "Food-contact standards"),
+    stats = [("16", "Product lines"), ("QC", "Food-contact standards"),
              ("OEM", "Custom orders welcome"), ("FOB", "Export terms")]
     stats_html = "".join(
         f'<div class="intro-stat-card"><span class="intro-stat-num">{esc(n)}</span>'
@@ -914,7 +917,7 @@ def build_home_page(products):
 {featured_section}<section class="intro-section intro-section-alt" id="products">
   <div class="intro-container">
     {section_heading("PRODUCT RANGE", "One-stop catering packaging",
-                     "Thirteen product lines for takeaway, food service and retail, from paper cups and bags to foil containers and gloves.")}
+                     "Sixteen product lines for takeaway, food service and retail, from plastic cup and paper cup to foil containers, trays and gloves.")}
     <div class="intro-cat-grid home-cats-grid">
 {cats_html}
     </div>
@@ -1388,7 +1391,7 @@ def build_about_page():
       </div>
       <div>
         <div class="intro-stats">
-          <div class="intro-stat-card"><span class="intro-stat-num">13</span><span class="intro-stat-label">Core product lines</span></div>
+          <div class="intro-stat-card"><span class="intro-stat-num">16</span><span class="intro-stat-label">Core product lines</span></div>
           <div class="intro-stat-card"><span class="intro-stat-num">QC</span><span class="intro-stat-label">Food-contact standards</span></div>
           <div class="intro-stat-card"><span class="intro-stat-num">OEM</span><span class="intro-stat-label">Custom orders welcome</span></div>
           <div class="intro-stat-card"><span class="intro-stat-num">FOB</span><span class="intro-stat-label">Export terms</span></div>
