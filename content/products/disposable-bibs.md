@@ -16,7 +16,7 @@ images:
   - /assets/uploads/3 (2).webp
   - /assets/uploads/exec-48a713e8-9635-4844-9db2-d53b19abaca5.webp
   - /assets/uploads/exec-c82e52f9-9b5f-47b2-8fad-ce7e3ea45ca9.webp
-  - /assets/uploads/主图-8-2.webp
+  - /assets/uploads/ffe2523a1fa83608c2fb682cd6e704ab.webp
 summary: Disposable aprons for splash and stain protection. Hygienic, easy to wear and disposable after use.
 specs:
   - label: Material
