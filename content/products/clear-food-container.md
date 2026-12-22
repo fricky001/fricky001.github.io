@@ -5,15 +5,15 @@ images:
   - /assets/uploads/clear-food-container.webp
   - /assets/uploads/PFFB005.webp
   - /assets/uploads/PFFB006.webp
+  - /assets/uploads/1 (1)-1.webp
+  - /assets/uploads/主图-4-3.webp
+  - /assets/uploads/1-1.webp
+  - /assets/uploads/主图-8.webp
   - /assets/uploads/主图-9.webp
   - /assets/uploads/PFFB002.webp
   - /assets/uploads/PFFB003.webp
-  - /assets/uploads/主图-8.webp
-  - /assets/uploads/1-1.webp
   - /assets/uploads/详情-2.webp
   - /assets/uploads/详情-6-1.webp
-  - /assets/uploads/1 (1)-1.webp
-  - /assets/uploads/主图-4-3.webp
   - /assets/uploads/主图-2-1.webp
   - /assets/uploads/主图-3-4.webp
   - /assets/uploads/主图-5-4.webp
