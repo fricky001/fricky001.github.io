@@ -16,6 +16,7 @@ images:
   - /assets/uploads/008-1.webp
   - /assets/uploads/009.webp
   - /assets/uploads/011.webp
+  - /assets/uploads/exec-e06eada6-45ca-4fcc-8b4e-bc2672a475bc.webp
 summary: Clear cup for cold drinks, bubble tea and desserts, with flat or dome lids and straw options.
 specs:
   - label: Material
