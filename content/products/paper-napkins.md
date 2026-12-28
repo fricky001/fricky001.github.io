@@ -16,7 +16,6 @@ images:
   - /assets/uploads/PN004.webp
   - /assets/uploads/1 (1)-3.webp
   - /assets/uploads/主图-4-7.webp
-  - /assets/uploads/1 (1)-3.webp
   - /assets/uploads/PN005.webp
 summary: ''
 specs: []
